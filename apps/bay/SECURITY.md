@@ -42,7 +42,10 @@ Windows versions you tried.
   context, so nothing is loaded into other programs; `src-tauri/src/watch.rs`). Each event says
   only which window changed, and Bay acts on them only while the overview is open.
 - The shortcut is registered with `RegisterHotKey`. Bay has no keyboard or mouse hook, so it never
-  sees any other key you press. While you drag a window it reads the pointer's position and
+  sees any other key you press. With **Or a mouse button** set, it hears the mouse through Raw
+  Input (`RegisterRawInputDevices`, `RIDEV_INPUTSINK`), reads only whether the back or forward
+  button went down, and can't stop the button reaching the app in front; set to **None**, it
+  doesn't listen to the mouse at all. While you drag a window it reads the pointer's position and
   whether the button is still down, and stops when you let go.
 - It runs as you, without admin rights, and installs per user. **Start at sign-in** adds an entry
   under `HKEY_CURRENT_USER\...\Run`, which uninstalling removes.

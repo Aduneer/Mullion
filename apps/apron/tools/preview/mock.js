@@ -6,8 +6,9 @@
 //   mode=dark|light (otherwise Windows' own)  palette=nord  edge=bottom|left|right
 //   size=small|medium|large  float=1 (auto-hide, keeping the taskbar; taskbar=0 hides it)  glass=1  mullion=1 (started by Mullion)
 //   look=1 (Mullion's look for every app)  fanlight=0 (not installed)  tray=0 (no icons)
-//   lintel=1 (Lintel shows the notification area's icons)
+//   lintel=1 (Lintel shows the notification area's icons)  magnify=1 (icons grow under the pointer)
 //   screens=1..4 (how many screens; settings)  screen=\\.\DISPLAY9 (the one chosen; settings)
+//   every=1 (a dock on every screen; settings)  own=1 (each shows only its own screen's windows)
 (() => {
   const host = window.parent !== window ? window.parent.ApronHost : null;
   const q = new URLSearchParams((host ? window.parent : window).location.search);
@@ -59,9 +60,9 @@
 
   let settings = {
     theme: q.get("mode") || "auto", palette: q.get("palette") || "oriel", glass: q.get("glass") === "1",
-    edge: q.get("edge") || "bottom", size: q.get("size") || "medium", float: q.get("float") === "1",
+    edge: q.get("edge") || "bottom", size: q.get("size") || "medium", float: q.get("float") === "1", magnify: q.get("magnify") === "1",
     keep_taskbar: q.get("float") === "1" && q.get("taskbar") !== "0",
-    screen: q.get("screen") || "", tray_too: false,
+    screen: q.get("screen") || "", every_screen: q.get("every") === "1", own_windows: q.get("own") === "1", tray_too: false,
   };
   let autostart = true;
   const listeners = {};
@@ -71,8 +72,8 @@
   const commands = {
     hello: () => ({
       settings, items, tray: dockTray(), lintel_tray: lintel, fanlight: q.get("fanlight") !== "0", autostart,
-      mullion: q.get("mullion") === "1", shared_look: q.get("look") === "1", icon: "/src-tauri/icons/128x128.png",
-      version: "0.5.0", settings_path: String.raw`C:\Users\you\AppData\Roaming\Apron\settings.json`,
+      mullion: q.get("mullion") === "1", mullion_gets: q.get("mullion") === "1", shared_look: q.get("look") === "1", icon: "/src-tauri/icons/128x128.png",
+      version: "1.1.0", settings_path: String.raw`C:\Users\you\AppData\Roaming\Apron\settings.json`,
       screens: [
         { id: "", name: "Screen 1 (main)", size: "2560 × 1080" },
         { id: String.raw`\\.\DISPLAY2`, name: "Screen 2", size: "1920 × 1080" },

@@ -14,16 +14,16 @@
     return;
   }
   const q = new URLSearchParams(location.search);
-  let settings = { theme: q.get("mode") || "auto", palette: q.get("palette") || "oriel", hotkey: "win+ctrl+up", backdrop: "wallpaper", minimized: true };
+  let settings = { theme: q.get("mode") || "auto", palette: q.get("palette") || "oriel", hotkey: "win+ctrl+up", backdrop: "wallpaper", minimized: true, button: q.get("button") || "" };
   let autostart = true;
   const commands = {
     hello: () => ({
       settings, hotkey_error: null, hotkeys: ["win+ctrl+up", "win+shift+tab", "ctrl+alt+up", "ctrl+up"], autostart,
-      mullion: q.get("mullion") === "1", icon: "/src-tauri/icons/128x128.png", version: "0.3.1",
+      mullion: q.get("mullion") === "1", icon: "/src-tauri/icons/128x128.png", version: "1.1.0",
       settings_path: String.raw`C:\Users\you\AppData\Roaming\Bay\settings.json`,
     }),
     save_settings: ({ settings: s }) => (settings = s),
     set_autostart: ({ enabled }) => (autostart = enabled),
   };
-  window.__TAURI__ = { core: { invoke: async (cmd, args = {}) => (commands[cmd] ?? (() => null))(args) } };
+  window.__TAURI__ = { core: { invoke: async (cmd, args = {}) => (commands[cmd] ?? (() => null))(args) }, event: { listen: () => Promise.resolve(() => {}) } };
 })();

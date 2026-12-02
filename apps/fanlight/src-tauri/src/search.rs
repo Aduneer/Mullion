@@ -206,6 +206,8 @@ pub fn search(text: &str, src: &Sources) -> Results {
         }
     } else if let Some(answer) = calc::answer(text, src.comma_decimal) {
         top = Some(hit(format!("calc:{}", answer.value), "calc", answer.value, answer.detail, None, i32::MAX));
+    } else if let Some(answer) = crate::tz::answer(text) {
+        top = Some(hit(format!("calc:{}", answer.value), "calc", answer.value, answer.detail, None, i32::MAX));
     } else if let Some(url) = as_url(text) {
         top = Some(hit(format!("url:{url}"), "url", url.clone(), "Open in your browser".into(), None, i32::MAX));
     } else if let Some(dir) = as_path(text, src.home) {

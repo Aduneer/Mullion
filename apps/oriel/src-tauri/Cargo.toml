@@ -1,6 +1,6 @@
 [package]
 name = "oriel"
-version = "1.0.1"
+version = "1.1.0"
 description = "A second-screen command center for Windows"
 license = "MIT"
 edition = "2021"

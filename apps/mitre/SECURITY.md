@@ -11,8 +11,9 @@ Windows versions you tried.
 
 - It never connects to the internet. There's no update check, account or telemetry, and the
   content security policy keeps its pages from loading anything that isn't part of the app.
-  **Get it**, shown only when Bay or Fanlight isn't installed, opens Mullion's latest release on
-  GitHub in your browser, and its button says so.
+  **Get it**, shown only when Bay or Fanlight isn't installed, asks Mullion to install it
+  (`mullion.exe --get Fanlight`) when the installed Mullion runs Mitre, and otherwise opens
+  Mullion's latest release on GitHub in your browser, and its button says so.
 - How it hears the pointer: it registers for Raw Input from the mouse
   (`RegisterRawInputDevices`), so Windows tells it when the mouse moves, and then asks where the
   pointer is (`GetCursorPos`). It never reads the raw input itself (how far the mouse moved, its
@@ -31,8 +32,10 @@ Windows versions you tried.
   under its monitor's device name. Nothing else.
 - What a corner can do, and only the one you chose for it:
   - start Bay or Fanlight from Mullion's folder or where their own installers put them, with
-    `--toggle` (and Fanlight's `--apps`), the same way Mullion starts them; it starts no other
-    program;
+    `--toggle` (and Fanlight's `--apps`), the same way Mullion starts them;
+  - open the program, file or folder you picked for it in Windows' Open dialog (`ShellExecute`,
+    as double-clicking it would). The path is kept in `settings.json`; Mitre never picks one
+    itself;
   - press <kbd>Win</kbd> + <kbd>D</kbd> or <kbd>Win</kbd> + <kbd>Tab</kbd> (`SendInput`), for the
     desktop and Task View;
   - lock the PC (`LockWorkStation`), or turn the screens off (`SC_MONITORPOWER`, asked of its own

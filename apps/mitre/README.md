@@ -33,7 +33,7 @@ Mitre gives you all four corners of every screen, each doing what you choose.
 
 - **Every corner of every screen.** Each of them can open [Bay](../bay/README.md)'s overview,
   [Fanlight](../fanlight/README.md)'s search or its apps, or show the desktop, open Task View,
-  lock the PC or turn the screens off. Or nothing.
+  lock the PC or turn the screens off, or open a program, file or folder you pick. Or nothing.
 - **Push again to close.** The same corner closes what it opened: Bay's overview, Fanlight's
   panel, Task View, the desktop.
 - **Only when you mean it.** A short wait in the corner (0.15 s, or longer if you like), so
@@ -70,6 +70,8 @@ stopping there, so those corners are hard to hit. The settings say which ones th
 | Task View | Windows' Task View and desktops, as <kbd>Win</kbd> + <kbd>Tab</kbd> does |
 | Lock | Locks the PC, as <kbd>Win</kbd> + <kbd>L</kbd> does |
 | Screens off | Turns the screens off; moving the mouse or a key wakes them |
+| Open a program or file… | What you pick in Windows' Open dialog (a program, a shortcut or any file), opened as double-clicking it would |
+| Open a folder… | The folder you pick, in File Explorer |
 | — | Nothing |
 
 Bay and Fanlight are Mullion's own apps. Their actions are greyed out until they're installed, and
@@ -122,7 +124,7 @@ you make them, to `%APPDATA%\Mitre\settings.json`:
 - **Start at sign-in**
 
 <p>
-  <img width="420" alt="Mitre's settings, dark: two screens, the main one picked, with a menu at each of its corners" src="docs/images/settings-dark.png">
+  <img width="420" alt="Mitre's settings, dark: two screens, the main one picked, with a menu at each of its corners, one of them opening a folder" src="docs/images/settings-dark.png">
   <img width="420" alt="Mitre's settings in the Catppuccin palette, light, with three screens" src="docs/images/settings-light.png">
 </p>
 
@@ -172,7 +174,6 @@ becomes possible.
 
 ## Roadmap
 
-- Actions of your own: open a program, a file or a folder
 - Signed releases, then winget
 
 Something you'd like to see? Say so in [Discussions](https://github.com/Aduneer/Mullion/discussions).

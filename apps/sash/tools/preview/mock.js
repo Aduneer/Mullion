@@ -26,7 +26,7 @@
   const commands = {
     hello: () => ({
       settings, actions: ACTIONS, errors: q.get("taken") === "1" ? { right: "another app already uses that shortcut" } : {}, gaps: [0, 4, 8, 16],
-      autostart, mullion: q.get("mullion") === "1", icon: "/src-tauri/icons/128x128.png", version: "0.4.1",
+      autostart, mullion: q.get("mullion") === "1", icon: "/src-tauri/icons/128x128.png", version: "1.1.0",
       settings_path: String.raw`C:\Users\you\AppData\Roaming\Sash\settings.json`,
     }),
     set_shortcut: ({ action, spec }) => {

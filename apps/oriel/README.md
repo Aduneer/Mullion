@@ -303,7 +303,6 @@ What's next. What's already in Oriel is in the [release notes](https://github.co
 - Signed releases, so SmartScreen and Smart App Control know who made Oriel, and then winget
 - Layouts for small and bar-shaped screens, like 1920×480 and 2560×720 panels and small
   portrait displays
-- A **Check for updates** button that asks GitHub only when you press it
 - A [Scoop](https://scoop.sh) package
 
 Something you'd like to see? Say so in [Discussions](https://github.com/Aduneer/Mullion/discussions).

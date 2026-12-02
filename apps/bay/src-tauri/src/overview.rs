@@ -408,8 +408,11 @@ fn opened(app: &AppHandle) {
         o.queued.take()
     };
     let _ = app.emit("opened", ());
-    if let Some(picked) = queued {
-        close(app, picked);
+    match queued {
+        Some(picked) => close(app, picked),
+        // A window that came or went while they flew was let be (`sync_windows` waits for the
+        // overview to be open), so catch up with it now.
+        None => sync_windows(app),
     }
 }
 

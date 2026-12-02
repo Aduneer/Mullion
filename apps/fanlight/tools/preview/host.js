@@ -391,7 +391,7 @@
     hello: () => ({
       settings, hotkey_error: null, hotkeys: ["alt+space", "ctrl+space", "ctrl+alt+space", "alt+shift+space", "win+alt+space", "ctrl+shift+space"],
       apps_hotkey_error: null, apps_hotkeys: ["", "ctrl+alt+a", "alt+shift+a", "ctrl+shift+a", "win+alt+a"],
-      engines: ENGINES.map(([id, name]) => [id, name]), autostart, mullion: q.has("mullion"), files: 48213, version: "0.1.0",
+      engines: ENGINES.map(([id, name]) => [id, name]), autostart, mullion: q.has("mullion"), files: 48213, version: "1.1.0",
       settings_path: String.raw`C:\Users\you\AppData\Roaming\Fanlight\settings.json`,
     }),
     search: ({ text, seq, only }) => [seq, search(text, only)],

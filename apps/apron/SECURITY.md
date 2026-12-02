@@ -15,12 +15,13 @@ full.
 
 - It never connects to the internet. There's no update check, account or telemetry, and the
   content security policy keeps its pages from loading anything that isn't part of the app.
-  **Get it**, shown only when Fanlight isn't installed, opens Mullion's latest release on GitHub
-  in your browser, and its button says so.
+  **Get it**, shown only when Fanlight isn't installed, asks Mullion to install it
+  (`mullion.exe --get Fanlight`) when the installed Mullion runs Apron, and otherwise opens
+  Mullion's latest release on GitHub in your browser, and its button says so.
 - **The taskbar.** Unless **Keep Windows' taskbar** is on (with **Auto-hide**), Apron hides Windows'
   taskbars (`ShowWindow` on Explorer's `Shell_TrayWnd` and `Shell_SecondaryTrayWnd`), sets the
   taskbar to auto-hide (`SHAppBarMessage`, `ABM_SETSTATE`), and, unless the dock auto-hides, keeps
-  its screen's work area clear of the dock (`SystemParametersInfo`, `SPI_SETWORKAREA`, not saved
+  each dock's screen's work area clear of it (`SystemParametersInfo`, `SPI_SETWORKAREA`, not saved
   past sign-out). It saves the taskbar's auto-hide state as it found it in
   `%APPDATA%\Apron\taskbar-state`, and puts it all back when it quits. `apron-guard.exe`, which
   Apron starts beside it, waits for Apron to end and, if that file is still there, runs `apron.exe

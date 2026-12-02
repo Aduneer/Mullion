@@ -4,3 +4,6 @@ apps/*/src-tauri/gen/schemas/
 
 # Local tooling (preview launch config with this PC's paths)
 .claude/
+
+# Python bytecode from the preview tools
+__pycache__/

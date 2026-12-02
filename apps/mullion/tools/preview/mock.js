@@ -22,7 +22,7 @@
   let look = { on: !!q.get("look"), theme: "auto", palette: q.get("look") || "oriel", glass: false };
   const updates = q.get("update")
     ? { checking: false, installing: q.get("update") === "2", downloaded: q.get("update") === "2" ? 0.42 : null, checked: Date.now() / 1000 - 600, can_install: true,
-        newer: { version: "0.5.0", page: "#", notes: "**Sash**: windows snap to halves, thirds and quarters.\n\nMore below." } }
+        newer: { version: "1.2.0", page: "#", notes: "**Sash**: windows snap to halves, thirds and quarters.\n\nMore below." } }
     : { checking: false, installing: false, checked: Date.now() / 1000 - 600, can_install: true, newer: null };
   // getting=Apron: Get it partway through downloading; portable=1: not from the installer.
   if (q.get("getting")) updates.getting = { app: q.get("getting"), downloaded: 0.42, error: null };
@@ -43,7 +43,7 @@
     return a;
   });
   const commands = {
-    hello: () => ({ apps: apps(true), icon: "/icons/mullion.png", autostart, welcomed, check_updates: checkUpdates, updates, look, version: "0.4.1", settings_path: String.raw`C:\Users\you\AppData\Roaming\Mullion\settings.json` }),
+    hello: () => ({ apps: apps(true), icon: "/icons/mullion.png", autostart, welcomed, check_updates: checkUpdates, updates, look, version: "1.1.0", settings_path: String.raw`C:\Users\you\AppData\Roaming\Mullion\settings.json` }),
     apps: () => apps(false),
     set_app: ({ name, on }) => { (on ? off.delete(name) : off.add(name)); if (on) fresh.delete(name); return apps(false); },
     welcome: ({ off: picked }) => { off.clear(); picked.forEach(n => off.add(n)); welcomed = true; },

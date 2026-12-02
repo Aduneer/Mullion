@@ -47,9 +47,11 @@ function draw() {
   const s = settings;
   setv.innerHTML = `
     <h3>POSITION</h3>
+    ${everyRows()}
     ${screenRow()}
-    ${setRow("Edge", hello.screens.length > 1 ? "Of its screen" : "Of the main screen", seg("edge", [["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]], s.edge))}
+    ${setRow("Edge", hello.screens.length > 1 ? (s.every_screen ? "Of each screen" : "Of its screen") : "Of the main screen", seg("edge", [["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]], s.edge))}
     ${setRow("Size", "Of the app icons", seg("size", [["small", "Small"], ["medium", "Medium"], ["large", "Large"]], s.size))}
+    ${setRow("Magnify", s.magnify ? "The icons grow a little as the pointer passes over them" : "Off, the icons stay their size", sw(`data-set="magnify"`, s.magnify, "Magnify"))}
     ${setRow("Auto-hide", s.float
       ? "Apron slides in when the pointer reaches the edge, and away when it leaves"
       : "Off, Apron stays in the taskbar’s place, and hides the taskbar until Apron quits", sw(`data-set="float"`, s.float, "Auto-hide"))}
@@ -58,7 +60,8 @@ function draw() {
       : "Off, Apron hides the taskbar until Apron quits", sw(`data-set="keep_taskbar"`, !!s.keep_taskbar, "Keep Windows’ taskbar")) : ""}
     <p class="hint" style="padding-top:8px">Click an app to bring it forward, again to minimize it, or pick a window when it has several; middle-click for a new window; right-click for its windows, Pin and Quit. Drag pinned apps to put them in order.</p>
     ${hello.fanlight ? "" : setRow("Fanlight isn’t installed", "The dock’s first button shows your apps once it is",
-      `<button class="btn" data-do="get" title="Opens GitHub in your browser">Get it${OUT}</button>`)}
+      hello.mullion_gets ? `<button class="btn" data-do="get" title="Mullion installs it">Get it</button>`
+        : `<button class="btn" data-do="get" title="Opens GitHub in your browser">Get it${OUT}</button>`)}
     <h3>NOTIFICATION AREA</h3>
     ${setRow("Keep the icons in the dock too", hello.lintel_tray
       ? (s.tray_too ? "Lintel shows them on its bar, and so does the dock" : "Lintel shows them on its bar, so the dock leaves them out")
@@ -126,17 +129,30 @@ function drawFound() {
     : `<p class="hint">No app by that name in the Start menu.</p>`;
 }
 
-/** Which screen the dock is on, when there's more than one (or the one chosen is unplugged). */
+/** A dock on every screen, and what each shows, when there's more than one screen. */
+function everyRows() {
+  const s = settings;
+  if (hello.screens.length < 2) return "";
+  return setRow("Every screen", s.every_screen ? "A dock on each screen" : "Off, a dock on one screen",
+      sw(`data-set="every_screen"`, s.every_screen, "Every screen"))
+    + (s.every_screen ? setRow("Only that screen’s windows", s.own_windows
+      ? "Each dock shows the apps with windows on its screen, and your pinned apps"
+      : "Off, each dock shows every app", sw(`data-set="own_windows"`, s.own_windows, "Only that screen’s windows")) : "");
+}
+
+/** Which screen the dock is on, when there's more than one (or the one chosen is unplugged). With
+ * a dock on every screen, the one that has the notification area. */
 function screenRow() {
   const all = hello.screens, s = settings;
   const missing = s.screen && !all.some(c => c.id === s.screen);
   if (all.length < 2 && !missing) return "";
-  const sub = missing ? "The one chosen isn’t plugged in: it’s on the main screen until it is"
+  const sub = missing ? `The one chosen isn’t plugged in: ${s.every_screen ? "they’re" : "it’s"} on the main screen until it is`
+    : s.every_screen ? "Its dock has the notification area’s icons"
     : esc(all.find(c => c.id === s.screen)?.size ?? "");
   const control = all.length <= 3
     ? seg("screen", all.map(c => [c.id, esc(c.name)]), missing ? "" : s.screen)
     : `<select data-pick="screen">${all.map(c => `<option value="${esc(c.id)}"${c.id === s.screen ? " selected" : ""}>${esc(c.name)} · ${esc(c.size)}</option>`).join("")}</select>`;
-  return setRow("Screen", sub, control);
+  return setRow(s.every_screen ? "Notification area" : "Screen", sub, control);
 }
 
 async function save(change) {

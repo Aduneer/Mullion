@@ -10,6 +10,7 @@ mod actions;
 mod corners;
 mod ffi;
 mod glow;
+mod pick;
 mod settings;
 mod watch;
 
@@ -18,7 +19,6 @@ use mullion_core::look;
 use mullion_core::suite::{self, Ask};
 use serde::Serialize;
 use settings::Settings;
-use std::collections::HashMap;
 use std::sync::Mutex;
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
@@ -54,6 +54,8 @@ struct Hello {
     autostart: bool,
     /// Mullion started Mitre, and has its tray icon and sign-in entry.
     mullion: bool,
+    /// The installed Mullion runs it, so Get it has Mullion install what's missing.
+    mullion_gets: bool,
     /// Mullion's look for every app stands in for Mitre's theme and palette.
     shared_look: bool,
     icon: String,
@@ -79,7 +81,7 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
-        .invoke_handler(tauri::generate_handler![hello, save_settings, set_autostart, settings_ready, get_apps, quit])
+        .invoke_handler(tauri::generate_handler![hello, save_settings, set_autostart, settings_ready, get_apps, pick_own, quit])
         .setup(|app| {
             let args: Vec<String> = std::env::args().collect();
             // A --quit that gets this far found no Mitre running, so there's nothing to quit.
@@ -152,11 +154,7 @@ fn main() {
 /// that can be done now (an action whose app isn't installed can't).
 fn config(settings: &Settings, screens: &[Screen]) -> watch::Config {
     let shown = settings.shown();
-    let can: HashMap<&str, bool> = actions::ACTIONS.iter().map(|a| (a.id, a.id != actions::NOTHING && actions::available(a))).collect();
-    let armed = screens
-        .iter()
-        .map(|s| (s.key.clone(), corners::CORNERS.map(|c| can.get(settings.action(&s.key, c)).copied().unwrap_or(false))))
-        .collect();
+    let armed = screens.iter().map(|s| (s.key.clone(), corners::CORNERS.map(|c| actions::armed(settings.action(&s.key, c))))).collect();
     watch::Config { dwell_ms: settings.dwell, glow: settings.glow.then(|| glow::accent(&shown.palette)), armed }
 }
 
@@ -243,6 +241,7 @@ fn hello(app: AppHandle, settings: State<SettingsState>, screens: State<ScreensS
         dwells: settings::DWELLS,
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         mullion: suite::is_run_by_mullion(),
+        mullion_gets: suite::installed_mullion().is_some(),
         shared_look: look::shared().is_some(),
         icon: icon(),
         version: env!("CARGO_PKG_VERSION").into(),
@@ -298,11 +297,24 @@ fn settings_ready(window: WebviewWindow) {
     let _ = window.set_focus();
 }
 
-/// The suite's latest release on GitHub, in the browser (the page says so on the button), for
-/// the apps a corner can open that aren't installed.
+/// The apps a corner can open that aren't installed: the installed Mullion installs them, if it
+/// runs Mitre, or else the suite's latest release on GitHub, in the browser (the page says which
+/// on the button).
 #[tauri::command]
-fn get_apps() -> Result<(), String> {
+fn get_apps(names: Vec<String>) -> Result<(), String> {
+    if suite::installed_mullion().is_some() {
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        return suite::get_through_mullion(&names).map_err(|e| e.to_string());
+    }
     mullion_core::ffi::shell_open(RELEASES, None, "open")
+}
+
+/// A corner of your own: Windows' own Open dialog, for a program or file, or a folder. The path
+/// picked, or None if you cancelled.
+#[tauri::command]
+async fn pick_own(window: WebviewWindow, folder: bool) -> Option<String> {
+    let owner = window.hwnd().ok().map_or(0, |h| h.0 as isize);
+    tauri::async_runtime::spawn_blocking(move || pick::path(owner, folder)).await.ok().flatten()
 }
 
 #[tauri::command]

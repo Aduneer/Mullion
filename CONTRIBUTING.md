@@ -132,7 +132,10 @@ The suite has one version, and every release has every app. Releases are built b
 matter:
 
 1. Set `version` in every app's `src-tauri/Cargo.toml` (each installer takes its version from
-   there).
+   there), and let `cargo` update `Cargo.lock`. Set it too in the bug report's placeholder
+   (`.github/ISSUE_TEMPLATE/bug_report.yml`) and in the preview harnesses' stand-ins
+   (`apps/*/tools/preview/mock.js` or `host.js`, and Oriel's `demo.js`), which the settings
+   screenshots show.
 2. Commit, then make a signed tag and push it: `git tag -s v0.3.0 -m "Mullion 0.3.0"` and
    `git push origin v0.3.0`.
 3. The workflow builds each app's `<App>-0.3.0-setup.exe` and `<App>-0.3.0-portable.zip`, tries

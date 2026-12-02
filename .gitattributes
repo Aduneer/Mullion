@@ -1,3 +1,6 @@
 # Text files are stored with LF line endings, as every file in the three old repos already was;
 # Git converts them for your checkout as core.autocrlf says. Binaries are left alone.
 * text=auto
+# The apps' ui/themes.css are byte-for-byte copies of ui-common/themes.css that each build.rs
+# writes, and CI compares by hash, so these keep LF in every checkout.
+themes.css text eol=lf

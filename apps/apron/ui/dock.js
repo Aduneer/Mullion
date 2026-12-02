@@ -252,6 +252,49 @@ function renderGrid() {
   gridEl.title = fanlight ? "Apps" : "Apps: Fanlight isn’t installed";
 }
 
+// --- magnification ---------------------------------------------------------------------
+// With Magnify on, the icons near the pointer grow, the nearest most, into the room the shelf
+// has around them: the window is only as big as the shelf, so they never grow out of it.
+
+const REACH = 2.4; // tiles either side that grow
+let magnified = false;
+
+function tiles() {
+  return [...appsEl.querySelectorAll(".tile.app"), gridEl].filter(t => !t.hidden);
+}
+
+function unmagnify() {
+  if (!magnified) return;
+  magnified = false;
+  for (const t of tiles()) for (const el of t.querySelectorAll("img, .initial, .ic")) el.style.transform = "";
+}
+
+function magnify(e) {
+  if (!settings?.magnify || drag) return unmagnify();
+  const side = settings.edge !== "bottom";
+  const origin = { bottom: "50% 100%", left: "0 50%", right: "100% 50%" }[settings.edge] ?? "50% 100%";
+  const at = side ? e.clientY : e.clientX;
+  for (const t of tiles()) {
+    const r = t.getBoundingClientRect();
+    const size = side ? r.height : r.width;
+    const icon = SIZES[settings.size] ?? 40;
+    // The room between the icon and the window's edge it grows towards.
+    const room = settings.edge === "left" ? innerWidth - r.right : settings.edge === "right" ? r.left : r.top;
+    const most = 1 + Math.max(0, room + (size - icon) / 2 - 1) / icon;
+    const d = Math.abs(at - (side ? r.top + r.height / 2 : r.left + r.width / 2)) / size;
+    const near = d >= REACH ? 0 : (1 + Math.cos(Math.PI * d / REACH)) / 2;
+    const k = 1 + (Math.min(most, 1.45) - 1) * near;
+    for (const el of t.querySelectorAll("img, .initial, .ic")) {
+      el.style.transformOrigin = origin;
+      el.style.transform = k > 1.001 ? `scale(${k.toFixed(3)})` : "";
+    }
+  }
+  magnified = true;
+}
+
+shelfEl.addEventListener("pointermove", magnify);
+shelfEl.addEventListener("pointerleave", unmagnify);
+
 // --- the notification area -------------------------------------------------------------
 
 function renderTray() {

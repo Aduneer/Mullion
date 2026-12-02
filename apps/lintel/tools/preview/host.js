@@ -150,7 +150,7 @@
   const commands = {
     hello: () => ({
       settings, sample: latest, front, apps: running, tray, tray_host: trayHost, has_battery: hasBattery, oriel: true, autostart, mullion: q.has("mullion"), clock24: true, first_day: 0,
-      version: "0.1.0", host: "DESKTOP-7Q2K4M", settings_path: "C:\\Users\\you\\AppData\\Roaming\\Lintel\\settings.json",
+      version: "1.1.0", host: "DESKTOP-7Q2K4M", settings_path: "C:\\Users\\you\\AppData\\Roaming\\Lintel\\settings.json",
     }),
     open_menu({ id, item, toggle }) {
       if (open?.[0] === id) { if (toggle) hideMenu(); return; }

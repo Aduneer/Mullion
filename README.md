@@ -52,8 +52,8 @@ right too. [More about Lintel](apps/lintel/README.md)
 ### <img src="apps/fanlight/assets/fanlight.svg" width="32" align="top" alt=""> Fanlight
 
 **Search and launch on <kbd>Alt</kbd> + <kbd>Space</kbd>.** Apps, files, settings, open windows,
-sums, what you copied and the web, in one field that opens over whatever you're doing. Press
-<kbd>Space</kbd> to look at a result before you open it. [More about Fanlight](apps/fanlight/README.md)
+sums, the time in other places, what you copied and the web, in one field that opens over
+whatever you're doing. Press <kbd>Space</kbd> to look at a result before you open it. [More about Fanlight](apps/fanlight/README.md)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="apps/fanlight/docs/images/search-light.png">
@@ -86,13 +86,13 @@ next one exactly. Maximize it, centre it, or send it to your other screen, all f
 ### <img src="apps/mitre/assets/mitre.svg" width="32" align="top" alt=""> Mitre
 
 **Hot corners.** Push the pointer into a corner of a screen and it opens Bay or Fanlight, shows
-the desktop or Task View, locks the PC or turns the screens off, whichever you gave that corner.
-A glow grows there while it waits, so passing through does nothing, and pushing again closes what
-it opened. [More about Mitre](apps/mitre/README.md)
+the desktop or Task View, locks the PC, turns the screens off or opens a program, file or folder
+of yours, whichever you gave that corner. A glow grows there while it waits, so passing through
+does nothing, and pushing again closes what it opened. [More about Mitre](apps/mitre/README.md)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="apps/mitre/docs/images/settings-light.png">
-  <img alt="Mitre Settings: two screens side by side, the main one picked, with a menu at each of its corners: Every window (Bay) top left, Desktop bottom left, Apps (Fanlight) bottom right" src="apps/mitre/docs/images/settings-dark.png" width="560">
+  <img alt="Mitre Settings: two screens side by side, the main one picked, with a menu at each of its corners: Every window (Bay) top left, a Projects folder of the user's top right, Desktop bottom left, Apps (Fanlight) bottom right" src="apps/mitre/docs/images/settings-dark.png" width="560">
 </picture>
 
 ### <img src="apps/apron/assets/apron.svg" width="32" align="top" alt=""> Apron

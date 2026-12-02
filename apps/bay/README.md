@@ -153,6 +153,9 @@ To uninstall, go to **Settings → Apps → Installed apps → Bay**. Tick
 - **Shortcut**: <kbd>Win</kbd> + <kbd>Ctrl</kbd> + <kbd>↑</kbd>, <kbd>Win</kbd> + <kbd>Shift</kbd>
   + <kbd>Tab</kbd>, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>↑</kbd> or <kbd>Ctrl</kbd> +
   <kbd>↑</kbd>
+- **Or a mouse button**: the back or forward button on the side of many mice opens it too. Bay
+  only hears the button, so the app in front gets it as well: in a browser it also goes back or
+  forward a page. Pick one you don't use there, or keep to the shortcut
 - **Theme**: Auto, dark or light, and a **palette**
 - **Behind the windows**: your wallpaper, or the palette's plain colour
 - **Minimized windows**, as cards or not at all
@@ -205,7 +208,6 @@ becomes possible.
 
 ## Roadmap
 
-- The overview from a mouse button (a hot corner is [Mitre](../mitre/README.md)'s)
 - Signed releases, then winget
 
 Something you'd like to see? Say so in [Discussions](https://github.com/Aduneer/Mullion/discussions).

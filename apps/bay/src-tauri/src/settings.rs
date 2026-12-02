@@ -23,11 +23,13 @@ pub struct Settings {
     pub backdrop: String,
     /// Minimized windows in the overview, as cards.
     pub minimized: bool,
+    /// A mouse button that opens the overview too, one of `button::BUTTONS`: "" for none.
+    pub button: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { theme: "auto".into(), palette: "oriel".into(), hotkey: "win+ctrl+up".into(), backdrop: "wallpaper".into(), minimized: true }
+        Settings { theme: "auto".into(), palette: "oriel".into(), hotkey: "win+ctrl+up".into(), backdrop: "wallpaper".into(), minimized: true, button: String::new() }
     }
 }
 
@@ -82,6 +84,9 @@ impl Settings {
         if !BACKDROPS.contains(&self.backdrop.as_str()) {
             self.backdrop = d.backdrop;
         }
+        if !crate::button::BUTTONS.contains(&self.button.as_str()) {
+            self.button = d.button;
+        }
         self
     }
 }
@@ -95,7 +100,7 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{"palette":"nord","theme":"neon","hotkey":"Win+Shift+Tab","minimized":false}"#).unwrap();
         let s = s.clamp();
         assert_eq!((s.palette.as_str(), s.theme.as_str(), s.hotkey.as_str(), s.minimized), ("nord", "auto", "win+shift+tab", false));
-        let s: Settings = serde_json::from_str(r#"{"palette":"<script>","hotkey":"alt+space","backdrop":"video"}"#).unwrap();
+        let s: Settings = serde_json::from_str(r#"{"palette":"<script>","hotkey":"alt+space","backdrop":"video","button":"left"}"#).unwrap();
         assert_eq!(s.clamp(), Settings::default());
     }
 

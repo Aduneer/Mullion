@@ -78,6 +78,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| match suite::ask(&args) {
             Ask::Quit => quit_all(app),
             _ if args.iter().any(|a| a == SIGN_IN) => {}
+            _ if suite::to_get(&args).is_some() => get_asked(app, &args),
             _ => open_settings(app),
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![SIGN_IN])))
@@ -115,7 +116,9 @@ fn main() {
                     std::thread::sleep(updates::EVERY);
                 }
             });
-            if !welcomed || !args.iter().any(|a| a == SIGN_IN) {
+            if suite::to_get(&args).is_some() {
+                get_asked(app.handle(), &args);
+            } else if !welcomed || !args.iter().any(|a| a == SIGN_IN) {
                 open_settings(app.handle());
             }
             Ok(())
@@ -419,13 +422,27 @@ fn open_app(name: String, settings: bool) -> Result<(), String> {
     send(a, &exe, if settings { Ask::Settings } else { Ask::Show })
 }
 
+/// An app Mullion runs is missing these (`--get`, from Apron's or Mitre's Get it): the settings,
+/// where each one's row says how it's going, and with just one named, getting it.
+fn get_asked(app: &AppHandle, args: &[String]) {
+    open_settings(app);
+    if let Some([name]) = suite::to_get(args).as_deref() {
+        let _ = get(app, name);
+    }
+}
+
 /// An app that isn't installed. Installed with Mullion's installer, Mullion downloads the latest
 /// one and runs it to add the app (and update the rest, if it's newer): Mullion closes, and opens
 /// again with the app on. Anywhere else, the release page.
 #[tauri::command]
-fn get_app(app: AppHandle, state: State<UpdateState>, settings: State<SettingsState>, name: String) -> Result<(), String> {
-    let a = app_named(&name)?;
+fn get_app(app: AppHandle, name: String) -> Result<(), String> {
+    get(&app, &name)
+}
+
+fn get(app: &AppHandle, name: &str) -> Result<(), String> {
+    let a = app_named(name)?;
     {
+        let state = app.state::<UpdateState>();
         let mut s = state.0.lock().unwrap();
         if !s.can_install {
             return ffi::shell_open(RELEASES, None, "open");
@@ -437,11 +454,13 @@ fn get_app(app: AppHandle, state: State<UpdateState>, settings: State<SettingsSt
     }
     // Asked for, so on when Mullion opens again.
     {
-        let mut s = settings.0.lock().unwrap();
+        let state = app.state::<SettingsState>();
+        let mut s = state.0.lock().unwrap();
         s.set(a.name, true);
         s.save().map_err(|e| e.to_string())?;
     }
-    tell_update(&app);
+    tell_update(app);
+    let app = app.clone();
     std::thread::spawn(move || {
         let mut shown = -1.0;
         let mut progress = |k: f64| {

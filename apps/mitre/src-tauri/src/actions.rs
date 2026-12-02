@@ -1,7 +1,8 @@
 //! What a corner can do. The suite's apps are started by their exe, as Mullion does, with
 //! `--toggle`: if Bay's overview or Fanlight's panel is already open, pushing the corner again
 //! closes it. The desktop and Task View are Windows' own shortcuts, which close themselves the
-//! same way.
+//! same way. A corner of your own opens a program, a shortcut, a file or a folder you picked
+//! (`open:` and its path), as double-clicking it would.
 
 use mullion_core::ffi::{send_keys, VK_LWIN, VK_TAB};
 use mullion_core::suite::{self, Ask};
@@ -28,6 +29,20 @@ pub const ACTIONS: &[Action] = &[
     Action { id: "screens-off", name: "Screens off", app: None },
 ];
 
+/// A corner of your own: `open:` and the path it opens.
+pub const OPEN: &str = "open:";
+
+/// The path a corner of your own opens.
+pub fn own(id: &str) -> Option<&str> {
+    id.strip_prefix(OPEN).filter(|p| !p.trim().is_empty())
+}
+
+/// Whether a corner set to `id` does something now: one of your own, or an action whose app is
+/// installed.
+pub fn armed(id: &str) -> bool {
+    own(id).is_some() || by_id(id).is_some_and(|a| a.id != NOTHING && available(a))
+}
+
 pub fn by_id(id: &str) -> Option<&'static Action> {
     ACTIONS.iter().find(|a| a.id == id)
 }
@@ -39,6 +54,9 @@ pub fn available(a: &Action) -> bool {
 
 /// Do it. `screens_off` is asked of the pointer's thread, whose window Windows takes it from.
 pub fn run(id: &str, screens_off: impl FnOnce()) -> Result<(), String> {
+    if let Some(path) = own(id) {
+        return mullion_core::ffi::shell_open(path, None, "open");
+    }
     match id {
         "bay" => return open("Bay", &[]),
         "fanlight" => return open("Fanlight", &[]),
@@ -76,5 +94,8 @@ mod tests {
         assert!(by_id(NOTHING).is_some_and(available));
         assert!(by_id("lock").is_some_and(available));
         assert!(by_id("launch-missiles").is_none());
+        assert_eq!(own(r"open:C:\Windows\notepad.exe"), Some(r"C:\Windows\notepad.exe"));
+        assert_eq!(own("open: "), None);
+        assert!(armed(r"open:C:\Users") && !armed(NOTHING) && !armed("open:"));
     }
 }

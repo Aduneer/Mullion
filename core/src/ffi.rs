@@ -104,8 +104,9 @@ pub struct TOKEN_PRIVILEGES {
     pub Attributes: u32,
 }
 
-/// HKEY_CURRENT_USER is a sign-extended 32-bit constant.
+/// HKEY_CURRENT_USER and HKEY_LOCAL_MACHINE are sign-extended 32-bit constants.
 const HKEY_CURRENT_USER: isize = 0x8000_0001_u32 as i32 as isize;
+const HKEY_LOCAL_MACHINE: isize = 0x8000_0002_u32 as i32 as isize;
 const RRF_RT_REG_SZ: u32 = 0x0000_0002;
 
 #[link(name = "advapi32", kind = "raw-dylib")]
@@ -418,14 +419,23 @@ pub fn from_wide(buf: &[u16]) -> String {
 
 /// A string value under HKEY_CURRENT_USER.
 pub fn reg_user_string(path: &str, value: &str) -> Option<String> {
+    reg_string(HKEY_CURRENT_USER, path, value)
+}
+
+/// A string value under HKEY_LOCAL_MACHINE (read only: Windows' own data, such as its time zones).
+pub fn reg_machine_string(path: &str, value: &str) -> Option<String> {
+    reg_string(HKEY_LOCAL_MACHINE, path, value)
+}
+
+fn reg_string(root: isize, path: &str, value: &str) -> Option<String> {
     let (p, v) = (wide(path), wide(value));
     let mut len = 0u32;
     unsafe {
-        if RegGetValueW(HKEY_CURRENT_USER, p.as_ptr(), v.as_ptr(), RRF_RT_REG_SZ, null_mut(), null_mut(), &mut len) != 0 {
+        if RegGetValueW(root, p.as_ptr(), v.as_ptr(), RRF_RT_REG_SZ, null_mut(), null_mut(), &mut len) != 0 {
             return None;
         }
         let mut buf = vec![0u16; len as usize / 2 + 1];
-        if RegGetValueW(HKEY_CURRENT_USER, p.as_ptr(), v.as_ptr(), RRF_RT_REG_SZ, null_mut(), buf.as_mut_ptr().cast(), &mut len) != 0 {
+        if RegGetValueW(root, p.as_ptr(), v.as_ptr(), RRF_RT_REG_SZ, null_mut(), buf.as_mut_ptr().cast(), &mut len) != 0 {
             return None;
         }
         Some(from_wide(&buf).trim().to_string())

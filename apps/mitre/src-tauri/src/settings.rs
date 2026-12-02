@@ -84,7 +84,7 @@ impl Settings {
         }
         for corners in self.corners.values_mut() {
             for a in corners.iter_mut() {
-                if actions::by_id(a).is_none() {
+                if actions::by_id(a).is_none() && actions::own(a).is_none() {
                     *a = NOTHING.into();
                 }
             }

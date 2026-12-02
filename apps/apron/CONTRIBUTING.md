@@ -73,12 +73,13 @@ the apps find and start each other (`suite.rs`), the settings files and the wind
 ### The taskbar's place
 
 Starting, Apron registers the dock as an app bar on the main screen's edge (`SHAppBarMessage`,
-`ABM_NEW` and `ABM_SETPOS`), so maximized windows stop at it, then hides the taskbar: every
+`ABM_NEW` and `ABM_SETPOS`), and with **Every screen** one more dock on each of the others
+(`sync_docks`, again whenever the screens change), so maximized windows stop at them, then hides the taskbar: every
 `Shell_TrayWnd` and `Shell_SecondaryTrayWnd` hidden, and auto-hide set (`ABM_SETSTATE`) so
 Explorer gives back its strip of the screen. The state it found is saved in
 `%APPDATA%\Apron\taskbar-state` first; the file is how anything after can tell Apron hid the
 taskbar and hasn't put it back. A keeper on a thread of its own checks once a second that the
-taskbar is still hidden and still auto-hide, and that the main screen's work area stops at the
+taskbar is still hidden and still auto-hide, and that each dock's screen's work area stops at the
 dock (Explorer sometimes leaves it where the taskbar was).
 
 Quitting puts all of that back and deletes the file. Starting, Apron starts `apron-guard.exe` beside

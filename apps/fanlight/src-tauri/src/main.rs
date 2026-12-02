@@ -12,6 +12,7 @@ mod preview;
 mod search;
 mod settings;
 mod shell;
+mod tz;
 mod wins;
 
 use clipboard::Clipboard;

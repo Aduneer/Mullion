@@ -46,8 +46,9 @@ ew-apps.txt`, which Mullion reads and deletes when it starts.
   address), checks the installer's SHA-256 against that list, saves it in `%TEMP%\Mullion` and
   runs it silently, which quits Mullion and starts it again. **Get it**, for an app that isn't
   installed, does the same with the latest release's installer, asking it to add that app
-  (`/add=<App>`). A copy not installed by Mullion's installer only opens the release page in
-  your browser, for either (`apps/mullion/src-tauri/src/updates.rs`). That's the only time
+  (`/add=<App>`). Apron's and Mitre's **Get it** ask Mullion for the same (`--get <App>`). A
+  copy not installed by Mullion's installer only opens the release page in your browser, for
+  either (`apps/mullion/src-tauri/src/updates.rs`). That's the only time
   Mullion goes online. Like any HTTPS download, it trusts GitHub and the release:
   the checksum catches a broken download, not a release someone else published from the
   repo.

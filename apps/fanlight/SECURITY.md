@@ -23,7 +23,10 @@ and Windows versions you tried.
     a preview never downloads anything;
   - the titles of the open windows and the programs they belong to;
   - the text you copy, when the clipboard history is on (see below);
-  - your number format, from Windows' settings, for sums.
+  - your number format, from Windows' settings, for sums;
+  - Windows' time zones and their cities (`EnumDynamicTimeZoneInformation`, and each one's
+    `Display` under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones`), and your
+    time format, for times in other places.
 - What it keeps, all in `%APPDATA%\Fanlight`:
   - `settings.json`, your settings;
   - `history.json`, what you've opened from the panel (an app's id, a file's path, a command's

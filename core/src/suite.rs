@@ -51,6 +51,33 @@ pub enum Ask {
 /// With `--show` or `--toggle`, Fanlight opens on its Apps grid rather than the search.
 pub const APPS_GRID: &str = "--apps";
 
+/// `--get Fanlight` (or `--get Bay,Fanlight`), to Mullion: open its settings and install the
+/// apps named, which an app it runs is missing.
+pub const GET: &str = "--get";
+
+/// The apps a `--get` names, if there is one.
+pub fn to_get(args: &[String]) -> Option<Vec<String>> {
+    let i = args.iter().position(|a| a == GET)?;
+    Some(args.get(i + 1).map(|l| l.split(',').map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).collect()).unwrap_or_default())
+}
+
+/// Mullion's exe as its installer put it, when Mullion runs this app: then Mullion can install
+/// an app this one is missing (`get_through_mullion`), and nothing need open the browser.
+pub fn installed_mullion() -> Option<PathBuf> {
+    if !is_run_by_mullion() {
+        return None;
+    }
+    let dir = crate::ffi::reg_user_string(&format!(r"{UNINSTALL}\Mullion"), "InstallLocation")?;
+    let exe = Path::new(dir.trim_matches('"')).join("mullion.exe");
+    exe.is_file().then_some(exe)
+}
+
+/// Ask the installed Mullion to install these apps. Doesn't wait.
+pub fn get_through_mullion(names: &[&str]) -> std::io::Result<()> {
+    let exe = installed_mullion().ok_or(std::io::ErrorKind::NotFound)?;
+    std::process::Command::new(exe).args([GET, &names.join(",")]).spawn().map(|_| ())
+}
+
 pub fn ask(args: &[String]) -> Ask {
     args.iter()
         .find_map(|a| match a.as_str() {
@@ -160,6 +187,14 @@ mod tests {
 
     fn args(a: &[&str]) -> Vec<String> {
         a.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn get_names_the_apps() {
+        assert_eq!(to_get(&args(&["mullion.exe"])), None);
+        assert_eq!(to_get(&args(&["mullion.exe", "--get", "Fanlight"])), Some(vec!["Fanlight".into()]));
+        assert_eq!(to_get(&args(&["mullion.exe", "--get", "Bay, Fanlight"])), Some(vec!["Bay".into(), "Fanlight".into()]));
+        assert_eq!(to_get(&args(&["mullion.exe", "--get"])), Some(vec![]));
     }
 
     #[test]

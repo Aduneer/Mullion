@@ -48,6 +48,11 @@ const setRow = (title, sub, control) => `<div class="set"><div class="label"><sp
 
 const corners = key => settings.corners[key] ?? [NOTHING, NOTHING, NOTHING, NOTHING];
 const action = id => hello.actions.find(a => a.id === id);
+// A corner of your own: "open:" and the path it opens.
+const OWN = "open:";
+const own = id => id.startsWith(OWN) ? id.slice(OWN.length) : null;
+const ownName = path => (path.split(/[\\/]/).filter(Boolean).pop() ?? path).replace(/\.(lnk|exe|url)$/i, "");
+const armed = id => own(id) !== null || (id !== NOTHING && !!action(id)?.available);
 
 // The screens, small, where Windows has them: a button each.
 function drawMap() {
@@ -67,9 +72,12 @@ function menu(s, i) {
   const [cls, name] = CORNERS[i];
   const now = corners(s.key)[i];
   const options = hello.actions.map(a => `<option value="${esc(a.id)}" ${a.id === now ? "selected" : ""} ${a.available || a.id === now ? "" : "disabled"}>${
-    esc(a.id === NOTHING ? "—" : a.name)}${a.available || a.id === now ? "" : " (not installed)"}</option>`).join("");
+    esc(a.id === NOTHING ? "—" : a.name)}${a.available || a.id === now ? "" : " (not installed)"}</option>`).join("")
+    + (own(now) !== null ? `<option value="${esc(now)}" selected>Open ${esc(ownName(own(now)))}</option>` : "")
+    + `<option value="pick-file">Open a program or file…</option><option value="pick-folder">Open a folder…</option>`;
   const notes = [];
-  if (now !== NOTHING && !action(now)?.available) notes.push(`${esc(action(now)?.app ?? "Its app")} isn’t installed, so this does nothing`);
+  if (own(now) !== null) notes.push(esc(own(now)));
+  else if (now !== NOTHING && !action(now)?.available) notes.push(`${esc(action(now)?.app ?? "Its app")} isn’t installed, so this does nothing`);
   const side = `${cls[1] === "r" ? " right" : ""}${cls[0] === "b" ? " bottom" : ""}`;
   return `<div class="menu${side}" style="grid-column:${cls[1] === "l" ? 1 : 3};grid-row:${cls[0] === "t" ? 1 : 2}">
     <select class="${now === NOTHING ? "none" : ""}" data-corner="${i}" aria-label="${esc(name)}">${options}</select>
@@ -88,7 +96,7 @@ function drawCorners() {
   return `${drawMap()}<div class="corners">
     ${CORNERS.map((_, i) => menu(s, i)).join("")}
     <div class="screen" style="aspect-ratio:${s.rect[2]} / ${s.rect[3]};${ratio > 0.75 ? "max-width:180px;justify-self:center" : ""}">
-      ${CORNERS.map(([cls], i) => `<span class="glow ${cls}${set[i] !== NOTHING && action(set[i])?.available ? " on" : ""}"></span>`).join("")}
+      ${CORNERS.map(([cls], i) => `<span class="glow ${cls}${armed(set[i]) ? " on" : ""}"></span>`).join("")}
       <div class="label"><div><b>${esc(s.name)}</b>${s.main ? "Main screen · " : ""}${s.rect[2]} × ${s.rect[3]}${s.scale !== 100 ? ` · ${s.scale}%` : ""}</div></div>
     </div></div>${innerNote}`;
 }
@@ -101,7 +109,9 @@ function draw() {
     <p class="hint">Push the pointer into a corner and wait a moment. Pushed again, Bay or Fanlight closes again.${hello.screens.length > 1 ? " Pick a screen to set its corners." : ""}</p>
     ${drawCorners()}
     ${missing.length ? setRow(`${missing.join(" and ")} ${missing.length > 1 ? "aren’t" : "isn’t"} installed`, "Mitre can open them from a corner once they are",
-      `<button class="btn" data-do="get" title="Opens GitHub in your browser">Get ${missing.length > 1 ? "them" : "it"}${OUT}</button>`) : ""}
+      hello.mullion_gets
+        ? `<button class="btn" data-do="get" data-apps="${esc(missing.join(","))}" title="${missing.length > 1 ? "Opens Mullion Settings, to get each one" : "Mullion installs it"}">Get ${missing.length > 1 ? "them" : "it"}</button>`
+        : `<button class="btn" data-do="get" title="Opens GitHub in your browser">Get ${missing.length > 1 ? "them" : "it"}${OUT}</button>`) : ""}
     <h3>HOW IT FIRES</h3>
     ${setRow("Wait in the corner", "Longer misses more of the pointer passing through", seg("dwell", hello.dwells.map(d => [d, `${d / 1000} s`]), s.dwell))}
     ${setRow("Glow", "Grows in the corner while the pointer waits there", sw(`data-set="glow"`, s.glow, "Glow"))}
@@ -129,11 +139,18 @@ async function save(change) {
   draw();
 }
 
-setv.addEventListener("change", e => {
+setv.addEventListener("change", async e => {
   const t = e.target.closest("select[data-corner]");
   if (!t) return;
   const set = [...corners(picked)];
-  set[Number(t.dataset.corner)] = t.value;
+  let id = t.value;
+  if (id === "pick-file" || id === "pick-folder") {
+    // Windows' Open dialog; cancelled, the corner stays as it was.
+    const path = await invoke("pick_own", { folder: id === "pick-folder" }).catch(() => null);
+    if (!path) return draw();
+    id = OWN + path;
+  }
+  set[Number(t.dataset.corner)] = id;
   save({ corners: { ...settings.corners, [picked]: set } });
 });
 
@@ -148,7 +165,7 @@ setv.addEventListener("click", async e => {
   if (t.dataset.dwell) return save({ dwell: Number(t.dataset.dwell) });
   if (t.dataset.theme) return save({ theme: t.dataset.theme });
   if (t.dataset.palette) return save({ palette: t.dataset.palette });
-  if (t.dataset.do === "get") return invoke("get_apps");
+  if (t.dataset.do === "get") return invoke("get_apps", { names: (t.dataset.apps || "").split(",").filter(Boolean) });
   if (t.dataset.do === "autostart") {
     hello.autostart = await invoke("set_autostart", { enabled: !hello.autostart }).catch(() => hello.autostart);
     return draw();

@@ -575,6 +575,12 @@ pub fn click(id: &str, kind: &str) -> Result<(), String> {
         "double" => &[WM_LBUTTONDBLCLK, WM_LBUTTONUP],
         _ => return Err(format!("unknown click: {kind}")),
     };
+    // Windows Security's icon hears the click and does nothing, from Apron's host (from Explorer's,
+    // it opens Windows Security; why is still to find). Its menu works, so a left click opens
+    // Windows Security as the icon would.
+    if kind != "right" && is_windows_security(e.pid) {
+        return mullion_core::ffi::shell_open("windowsdefender:", None, "open");
+    }
     let mut at = POINT::default();
     unsafe {
         // The program opens its window or menu, and may bring it to the front.
@@ -582,6 +588,14 @@ pub fn click(id: &str, kind: &str) -> Result<(), String> {
         GetCursorPos(&mut at);
     }
     tell_program(&e, events, at).map_err(|err| format!("Windows wouldn't pass the click on: {err}"))
+}
+
+fn is_windows_security(pid: u32) -> bool {
+    image_path(pid).is_some_and(|p| is_security_exe(&p))
+}
+
+fn is_security_exe(path: &str) -> bool {
+    path.rsplit(['\\', '/']).next().is_some_and(|f| f.eq_ignore_ascii_case("SecurityHealthSystray.exe"))
 }
 
 /// The pointer came onto an icon (`on`) or left it. Every program hears it move (some freshen
@@ -673,6 +687,14 @@ mod tests {
         assert!(eg.same(&Nid { hwnd: 2, uid: 1, ..g }));
         assert_eq!(eg.id(), "09".repeat(16));
         assert_eq!(e.id(), "1-7");
+    }
+
+    #[test]
+    fn windows_security_is_known_by_its_exe() {
+        assert!(is_security_exe(r"C:\Windows\System32\SecurityHealthSystray.exe"));
+        assert!(is_security_exe(r"C:\WINDOWS\system32\securityhealthsystray.exe"));
+        assert!(!is_security_exe(r"C:\Program Files\Other\SecurityHealthSystray.exe.bak"));
+        assert!(!is_security_exe(r"C:\Windows\explorer.exe"));
     }
 
     #[test]

@@ -49,6 +49,10 @@ function draw(error = hello.hotkey_error) {
     ${setRow("Show every window with", error ? `<span class="err">${esc(error)}</span>`
       : hello.mullion ? "Or from Mullion’s icon in the notification area" : "Or click Bay’s icon in the notification area",
       `<select data-set="hotkey">${hello.hotkeys.map(h => opt(h, label(h), s.hotkey)).join("")}</select>`)}
+    ${setRow("Or a mouse button", s.button
+      ? "The app in front gets it too: a browser goes back or forward a page as well"
+      : "The back or forward button on the side of many mice",
+      seg("button", [["", "None"], ["back", "Back"], ["forward", "Forward"]], s.button))}
     ${setRow("In the overview", "<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>Tab</kbd> to move, <kbd>Enter</kbd> to pick, <kbd>Esc</kbd> to go back. Drag a window onto another screen to move it there", "")}
     <h3>LOOK</h3>
     ${hello.shared_look
@@ -84,6 +88,7 @@ setv.addEventListener("click", async e => {
   if (t.dataset.theme) return save({ theme: t.dataset.theme });
   if (t.dataset.palette) return save({ palette: t.dataset.palette });
   if (t.dataset.backdrop) return save({ backdrop: t.dataset.backdrop });
+  if (t.dataset.button !== undefined) return save({ button: t.dataset.button });
   if (t.dataset.do === "autostart") {
     hello.autostart = await invoke("set_autostart", { enabled: !hello.autostart }).catch(() => hello.autostart);
     return draw();

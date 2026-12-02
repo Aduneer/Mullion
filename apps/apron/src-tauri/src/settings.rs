@@ -30,10 +30,18 @@ pub struct Settings {
     /// The screen it's on, as Windows names it ("\\.\DISPLAY2"); empty for the main screen, which
     /// it's on too while the one named isn't plugged in.
     pub screen: String,
+    /// A dock on every screen, not just that one. The one on `screen` keeps the notification
+    /// area's icons.
+    pub every_screen: bool,
+    /// With a dock on every screen: each shows only the apps with windows on its screen (and the
+    /// pinned ones). Off, each shows every app.
+    pub own_windows: bool,
     /// The screen edge it sits on: "bottom", "left" or "right".
     pub edge: String,
     /// "small", "medium" or "large" (`SIZES`).
     pub size: String,
+    /// The icons grow a little as the pointer passes over them.
+    pub magnify: bool,
     /// Auto-hide: the dock floats at the edge, out of sight until the pointer reaches it. Off, it
     /// stays, in the taskbar's place, with the taskbar hidden.
     pub float: bool,
@@ -56,8 +64,11 @@ impl Default for Settings {
             palette: "oriel".into(),
             glass: false,
             screen: String::new(),
+            every_screen: false,
+            own_windows: false,
             edge: "bottom".into(),
             size: "medium".into(),
+            magnify: false,
             float: false,
             keep_taskbar: Some(false),
             tray_too: false,
@@ -100,6 +111,11 @@ impl Settings {
             self.glass = own.glass;
         }
         self
+    }
+
+    /// Each dock shows only its own screen's windows.
+    pub fn per_screen(&self) -> bool {
+        self.every_screen && self.own_windows
     }
 
     /// Anything a hand-edited file got wrong goes back to its default; a pin without a program

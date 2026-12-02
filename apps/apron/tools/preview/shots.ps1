@@ -47,8 +47,8 @@ try {
     Shot "$base&mode=light&glass=1&size=large&palette=catppuccin" (Join-Path $images "dock-light.png") 1600 900
     Shot "$base&mode=dark&float=1&palette=nord" (Join-Path $images "float.png") 1600 900
     Shot "$base&mode=dark&edge=left&size=small&palette=gruvbox" (Join-Path $images "side.png") 1600 900
-    Shot "http://127.0.0.1:$port/ui/settings.html?mode=dark" (Join-Path $images "settings-dark.png") 640 760
-    Shot "http://127.0.0.1:$port/ui/settings.html?mode=light&palette=catppuccin&float=1" (Join-Path $images "settings-light.png") 640 760
+    Shot "http://127.0.0.1:$port/ui/settings.html?mode=dark&screens=2&every=1&own=1" (Join-Path $images "settings-dark.png") 640 860
+    Shot "http://127.0.0.1:$port/ui/settings.html?mode=light&palette=catppuccin&float=1" (Join-Path $images "settings-light.png") 640 860
 
     # The repo's social preview (GitHub wants 1280x640): the name beside the desktop with the dock,
     # in the style of the other apps'. Upload it under the repo's Settings.

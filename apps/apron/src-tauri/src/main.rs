@@ -69,6 +69,8 @@ struct Hello {
     autostart: bool,
     /// Mullion started Apron, and has its tray icon and sign-in entry.
     mullion: bool,
+    /// The installed Mullion runs it, so Get it has Mullion install what's missing.
+    mullion_gets: bool,
     /// Mullion's look for every app stands in for Apron's theme, palette and glass.
     shared_look: bool,
     icon: String,
@@ -166,21 +168,23 @@ fn main() {
 
             // The dock claims its strip first, while the shell still answers it directly; then
             // the taskbar goes, and then Apron takes over the notification area.
-            let dock = create_dock(app.handle())?;
-            dock::init(dock.hwnd()?.0 as isize);
-            // A shortcut, program or folder dropped on the dock is pinned there.
-            let drops = app.handle().clone();
-            dock.on_window_event(move |e| {
-                if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = e {
-                    pin_files(&drops, paths);
+            let dock = create_dock(app.handle(), MAIN_DOCK)?;
+            dock::init(dock.hwnd()?.0 as isize, "");
+            let slide = app.handle().clone();
+            dock::on_slide(move |hwnd, show| {
+                if let Some(w) = dock_window(&slide, hwnd) {
+                    let _ = w.emit_to(w.label(), "slide", show);
                 }
             });
-            let slide = app.handle().clone();
-            dock::on_slide(move |show| {
-                let _ = slide.emit_to("dock", "slide", show);
+            let screens = app.handle().clone();
+            dock::on_screens(move || {
+                // Out of the window's own message first.
+                let a = screens.clone();
+                let _ = screens.run_on_main_thread(move || sync_docks(&a));
             });
             ffi::set_screen(&settings.screen);
             dock::apply(layout(&settings));
+            sync_docks(app.handle());
             create_picker(app.handle())?;
             if settings.keeps_taskbar() {
                 // Put back a taskbar an Apron that crashed left hidden.
@@ -237,7 +241,7 @@ fn layout(s: &Settings) -> dock::Layout {
 fn clean_up() {
     static DONE: Once = Once::new();
     DONE.call_once(|| {
-        dock::unregister();
+        dock::unregister_all();
         host::stop();
         taskbar::restore();
     });
@@ -267,23 +271,66 @@ fn keep(app: AppHandle) {
         taskbar::keep_autohide();
         let l = dock::layout();
         let floating = app.state::<SettingsState>().0.lock().unwrap().float;
-        if let (false, Some(rect)) = (floating, dock::rect()) {
-            taskbar::keep_work_area(rect, l.edge);
+        if !floating {
+            for rect in dock::all().into_iter().filter_map(dock::rect) {
+                taskbar::keep_work_area(rect, l.edge);
+            }
+        }
+        // A window moved to another screen moves to that screen's dock.
+        if app.state::<SettingsState>().0.lock().unwrap().per_screen() {
+            emit_items(&app);
         }
     });
 }
 
 // --- what the dock shows --------------------------------------------------------------
 
-fn items(app: &AppHandle) -> Vec<Item> {
+/// What a dock shows (or, for the settings window, every app): with each dock showing only its
+/// own screen's windows, the apps with windows on its screen, and the pinned ones.
+fn items(app: &AppHandle, window: &WebviewWindow) -> Vec<Item> {
     let pins = app.state::<SettingsState>().0.lock().unwrap().pins.clone();
     let icons = app.state::<PinIcons>().0.lock().unwrap().clone();
-    pins::items(&pins, &apps::running(), &icons)
+    pins::items(&pins, &running_here(app, window), &icons)
 }
 
-/// To the dock, and the settings window's list of pinned apps.
+/// The running apps, as the dock in `window` has them.
+fn running_here(app: &AppHandle, window: &WebviewWindow) -> Vec<apps::App> {
+    let running = apps::running();
+    let per_screen = app.state::<SettingsState>().0.lock().unwrap().per_screen();
+    match window.hwnd() {
+        Ok(h) if per_screen && is_dock(window) => on_monitor(running, dock::monitor(h.0 as isize)),
+        _ => running,
+    }
+}
+
+/// Just the windows on one screen, and the apps that have any there.
+fn on_monitor(running: Vec<apps::App>, monitor: u64) -> Vec<apps::App> {
+    running
+        .into_iter()
+        .filter_map(|mut a| {
+            a.windows.retain(|w| w.monitor == monitor);
+            (!a.windows.is_empty()).then_some(a)
+        })
+        .collect()
+}
+
+/// To each dock, and the settings window's list of pinned apps; only what changed.
 fn emit_items(app: &AppHandle) {
-    let _ = app.emit("items", items(app));
+    static LAST: Mutex<Vec<(String, Vec<Item>)>> = Mutex::new(Vec::new());
+    for (label, w) in app.webview_windows() {
+        if label == "picker" {
+            continue;
+        }
+        let now = items(app, &w);
+        let mut last = LAST.lock().unwrap();
+        if last.iter().any(|(l, i)| *l == label && *i == now) {
+            continue;
+        }
+        last.retain(|(l, _)| *l != label);
+        last.push((label.clone(), now.clone()));
+        drop(last);
+        let _ = w.emit_to(label.as_str(), "items", now);
+    }
 }
 
 /// Pinned apps' own icons, for when they aren't running: the shell draws them on a thread of its own.
@@ -418,8 +465,69 @@ fn leave_to_mullion(app: &AppHandle) {
     }
 }
 
-fn create_dock(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    WebviewWindowBuilder::new(app, "dock", WebviewUrl::App("dock.html".into()))
+/// The main dock's window: on the screen the settings name, with the notification area.
+const MAIN_DOCK: &str = "dock";
+
+fn is_dock(window: &WebviewWindow) -> bool {
+    window.label().starts_with(MAIN_DOCK)
+}
+
+/// A dock's window, by its handle.
+fn dock_window(app: &AppHandle, hwnd: isize) -> Option<WebviewWindow> {
+    app.webview_windows().into_values().find(|w| is_dock(w) && w.hwnd().is_ok_and(|h| h.0 as isize == hwnd))
+}
+
+/// With a dock on every screen, one more for each screen but the main dock's; made or dropped as
+/// screens come and go and the settings change. Main thread; the windows are made on a thread of
+/// their own, for the reason `show_settings` gives.
+fn sync_docks(app: &AppHandle) {
+    let every = app.state::<SettingsState>().0.lock().unwrap().every_screen;
+    let main = ffi::screen().0;
+    let want: Vec<String> = if every { ffi::screens().into_iter().filter(|s| s.rect != main).map(|s| s.device).collect() } else { Vec::new() };
+    let mut gone = Vec::new();
+    for (hwnd, device) in dock::extras() {
+        if !want.contains(&device) {
+            dock::remove(hwnd);
+            gone.extend(dock_window(app, hwnd));
+        }
+    }
+    if !gone.is_empty() {
+        // Their strips have gone back; the work area follows on the next second's keep.
+        taskbar::give_back_work_area();
+    }
+    let have: Vec<String> = dock::extras().into_iter().map(|(_, d)| d).collect();
+    let new: Vec<String> = want.into_iter().filter(|d| !have.contains(d)).collect();
+    if gone.is_empty() && new.is_empty() {
+        return;
+    }
+    static MAKING: Mutex<()> = Mutex::new(());
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let _one_at_a_time = MAKING.lock().unwrap();
+        for w in gone {
+            let _ = w.destroy();
+        }
+        for device in new {
+            let label = format!("{MAIN_DOCK}-{}", device.chars().filter(char::is_ascii_alphanumeric).collect::<String>());
+            if app.get_webview_window(&label).is_some() {
+                continue;
+            }
+            let Ok(w) = create_dock(&app, &label) else { continue };
+            let Ok(h) = w.hwnd() else { continue };
+            let hwnd = h.0 as isize;
+            let (done, wait) = channel();
+            let _ = app.run_on_main_thread(move || {
+                dock::init(hwnd, &device);
+                dock::place_new(hwnd);
+                let _ = done.send(());
+            });
+            let _ = wait.recv_timeout(Duration::from_secs(5));
+        }
+    });
+}
+
+fn create_dock(app: &AppHandle, label: &str) -> tauri::Result<WebviewWindow> {
+    let dock = WebviewWindowBuilder::new(app, label, WebviewUrl::App("dock.html".into()))
         .title("Apron")
         .inner_size(800.0, 66.0)
         .decorations(false)
@@ -435,7 +543,15 @@ fn create_dock(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .background_color(Color(0, 0, 0, 0))
         .additional_browser_args(look::BROWSER_ARGS)
         .build()
-        .inspect(mullion_core::wins::keep_out_of_alt_tab)
+        .inspect(mullion_core::wins::keep_out_of_alt_tab)?;
+    // A shortcut, program or folder dropped on a dock is pinned there.
+    let drops = app.clone();
+    dock.on_window_event(move |e| {
+        if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = e {
+            pin_files(&drops, paths);
+        }
+    });
+    Ok(dock)
 }
 
 /// The settings window: made when it opens and dropped when it closes.
@@ -483,7 +599,7 @@ fn fanlight() -> Option<std::path::PathBuf> {
 // --- the dock's commands -------------------------------------------------------------------
 
 #[tauri::command]
-fn hello(app: AppHandle, settings: State<SettingsState>, tray: State<Tray>) -> Hello {
+fn hello(app: AppHandle, window: WebviewWindow, settings: State<SettingsState>, tray: State<Tray>) -> Hello {
     // Ask for the tray's icons too, in case they came before the page was listening.
     let _ = tray.1.lock().unwrap().send(());
     // Each lock taken and let go on its own line: a guard in the struct below would be held to
@@ -491,12 +607,14 @@ fn hello(app: AppHandle, settings: State<SettingsState>, tray: State<Tray>) -> H
     let shown = settings.0.lock().unwrap().shown();
     Hello {
         settings: shown,
-        items: items(&app),
-        tray: dock_tray(&app),
+        items: items(&app, &window),
+        // Only the main dock has the notification area.
+        tray: if is_dock(&window) && window.label() != MAIN_DOCK { Vec::new() } else { dock_tray(&app) },
         lintel_tray: lintel_shows(&app),
         fanlight: fanlight().is_some(),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         mullion: suite::is_run_by_mullion(),
+        mullion_gets: suite::installed_mullion().is_some(),
         shared_look: look::shared().is_some(),
         icon: icon(),
         version: env!("CARGO_PKG_VERSION").into(),
@@ -521,7 +639,7 @@ fn activate(app: AppHandle, window: WebviewWindow, key: String, x: f64, y: f64) 
 }
 
 fn activate_at(app: &AppHandle, window: &WebviewWindow, key: &str, x: f64, y: f64) -> Result<&'static str, String> {
-    if let Some(a) = apps::running().into_iter().find(|a| a.key == key) {
+    if let Some(a) = running_here(app, window).into_iter().find(|a| a.key == key) {
         if mullion_core::ffi::above_us(a.pid) {
             return out_of_reach(app, window, &a.name, &a.launch, x, y);
         }
@@ -622,6 +740,8 @@ fn pick_window(app: &AppHandle, window: &WebviewWindow, a: &apps::App, x: f64, y
     let shown = app.state::<SettingsState>().0.lock().unwrap().shown();
     let windows = apps::windows_of(a.pid)
         .into_iter()
+        // Those this dock shows: on its own screen, with each dock showing only its own.
+        .filter(|w| a.windows.iter().any(|x| x.hwnd == w.hwnd))
         .map(|w| PickWin { hwnd: w.hwnd, pid: w.pid, title: w.title, front: w.front, minimized: w.minimized })
         .collect();
     *PICK_AT.lock().unwrap() = on_screen(window, x, y);
@@ -652,7 +772,7 @@ fn picker_show(app: AppHandle, window: WebviewWindow, width: f64, height: f64) {
     let (w, h) = ((width * k).ceil() as i32, (height * k).ceil() as i32);
     let edge = app.state::<SettingsState>().0.lock().unwrap().edge.clone();
     let at = *PICK_AT.lock().unwrap();
-    let (_, work) = ffi::screen();
+    let (_, work) = ffi::screen_at(at);
     let (x, y) = picker_spot(at, &edge, w, h, work);
     let _ = window.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
     let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
@@ -956,20 +1076,25 @@ fn tray_more(app: AppHandle, window: WebviewWindow, tray: State<Tray>, x: f64, y
 /// The page's shelf is this big (CSS pixels): floating, the window is just that.
 #[tauri::command]
 fn shelf(window: WebviewWindow, width: f64, height: f64) {
-    let k = window.scale_factor().unwrap_or(1.0);
-    dock::shelf((width * k).ceil() as i32, (height * k).ceil() as i32);
+    let (Ok(h), k) = (window.hwnd(), window.scale_factor().unwrap_or(1.0)) else { return };
+    dock::shelf(h.0 as isize, (width * k).ceil() as i32, (height * k).ceil() as i32);
+}
+
+/// A dock's rectangle on screen, for its page's wallpaper.
+fn dock_rect(window: &WebviewWindow) -> Option<ffi::RECT> {
+    dock::rect(window.hwnd().ok()?.0 as isize).filter(|_| is_dock(window))
 }
 
 /// Where the wallpaper behind the dock is, for the glass look; the picture itself comes from
 /// `wallpaper_image`, and only when its `key` changes.
 #[tauri::command]
 fn wallpaper(window: WebviewWindow) -> Option<wallpaper::Wallpaper> {
-    wallpaper::current(dock::rect().filter(|_| window.label() == "dock")?).map(|(w, _)| w)
+    wallpaper::current(dock_rect(&window)?).map(|(w, _)| w)
 }
 
 #[tauri::command]
-fn wallpaper_image(image: State<wallpaper::Image>) -> Option<String> {
-    let (w, path) = wallpaper::current(dock::rect()?)?;
+fn wallpaper_image(window: WebviewWindow, image: State<wallpaper::Image>) -> Option<String> {
+    let (w, path) = wallpaper::current(dock_rect(&window)?)?;
     image.get(&w.key, path.as_deref())
 }
 
@@ -985,12 +1110,13 @@ fn save_settings(app: AppHandle, state: State<SettingsState>, settings: Settings
         (std::mem::replace(&mut *s, next.clone()), next)
     };
     settings.save().map_err(|e| e.to_string())?;
-    if previous.screen != settings.screen {
-        // Off the old screen: its strip and its work area go back as they were.
-        dock::unregister();
+    if previous.screen != settings.screen || previous.every_screen != settings.every_screen {
+        // Off the old screens: their strips and their work areas go back as they were.
+        dock::unregister_all();
         taskbar::give_back_work_area();
         ffi::set_screen(&settings.screen);
         dock::apply(layout(&settings));
+        sync_docks(&app);
     } else if layout(&previous) != layout(&settings) || previous.keeps_taskbar() != settings.keeps_taskbar() {
         if settings.float && !previous.float {
             // Floating, the dock keeps no strip of the screen: windows can use all of it.
@@ -1008,6 +1134,9 @@ fn save_settings(app: AppHandle, state: State<SettingsState>, settings: Settings
     let _ = app.emit("settings", &shown);
     if previous.tray_too != settings.tray_too {
         emit_dock_tray(&app);
+    }
+    if previous.per_screen() != settings.per_screen() {
+        emit_items(&app);
     }
     Ok(shown)
 }
@@ -1030,10 +1159,13 @@ fn settings_ready(window: WebviewWindow) {
     let _ = window.set_focus();
 }
 
-/// The suite's latest release on GitHub, in the browser (the page says so on the button), for
-/// Fanlight when it isn't installed.
+/// Fanlight, when it isn't installed: the installed Mullion installs it, if it runs Apron, or
+/// else the suite's latest release on GitHub, in the browser (the page says which on the button).
 #[tauri::command]
 fn get_apps() -> Result<(), String> {
+    if suite::installed_mullion().is_some() {
+        return suite::get_through_mullion(&["Fanlight"]).map_err(|e| e.to_string());
+    }
     mullion_core::ffi::shell_open(RELEASES, None, "open")
 }
 

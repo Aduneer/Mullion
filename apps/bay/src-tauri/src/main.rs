@@ -6,6 +6,7 @@
 //! screen (`overview`).
 
 mod ffi;
+mod button;
 mod flight;
 mod grid;
 mod overview;
@@ -116,6 +117,11 @@ fn main() {
                 let _ = handle.run_on_main_thread(move || overview::toggle(&app));
             });
             app.manage(HotkeyState(hk, Mutex::new(first.err())));
+            let handle = app.handle().clone();
+            button::start(&settings.button, move || {
+                let app = handle.clone();
+                let _ = handle.run_on_main_thread(move || overview::toggle(&app));
+            });
             match suite::ask(&args) {
                 Ask::Show | Ask::Toggle => overview::open(app.handle()),
                 Ask::Settings => show_settings(app.handle()),
@@ -318,6 +324,9 @@ fn save_settings(app: AppHandle, state: State<SettingsState>, hotkey: State<Hotk
                 return Err(format!("{}: {e}", hotkey::label(&settings.hotkey)));
             }
         }
+    }
+    if previous.button != settings.button {
+        button::set(&settings.button);
     }
     *state.0.lock().unwrap() = settings.clone();
     settings.save().map_err(|e| e.to_string())?;

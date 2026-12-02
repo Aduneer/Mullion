@@ -23,8 +23,9 @@ pub const RESTORE: &str = "--restore-taskbar";
 
 static HIDING: AtomicBool = AtomicBool::new(false);
 static GUARDED: AtomicBool = AtomicBool::new(false);
-/// The work area's edge before Apron moved it in, and where Apron moved it to.
-static WORK: Mutex<Option<(RECT, RECT)>> = Mutex::new(None);
+/// Each screen's work area (by the screen's rectangle) before Apron moved it in, and where Apron
+/// moved it to.
+static WORK: Mutex<Vec<(RECT, RECT, RECT)>> = Mutex::new(Vec::new());
 
 fn saved() -> PathBuf {
     crate::settings::dir().join("taskbar-state")
@@ -144,7 +145,7 @@ fn guard() {
     let _ = std::process::Command::new(guard).arg(std::process::id().to_string()).arg(&me).creation_flags(0x0000_0008 | 0x0000_0200).spawn();
 }
 
-/// Keep `dock` (the dock's strip) out of its screen's work area, so maximized windows stop at the
+/// Keep `dock` (a dock's strip) out of its screen's work area, so maximized windows stop at the
 /// dock as they did at the taskbar. Only moves the edge the dock is on, and only inwards, so
 /// Lintel's strip at the top stays as Explorer keeps it. Once a second, off the host's thread:
 /// changing it tells every window.
@@ -152,7 +153,7 @@ pub fn keep_work_area(dock: RECT, edge: u32) {
     if !hiding() {
         return;
     }
-    let (_, work) = screen_at(POINT { x: (dock.left + dock.right) / 2, y: (dock.top + dock.bottom) / 2 });
+    let (screen, work) = screen_at(POINT { x: (dock.left + dock.right) / 2, y: (dock.top + dock.bottom) / 2 });
     let mut want = work;
     match edge {
         ABE_LEFT => want.left = want.left.max(dock.right),
@@ -163,21 +164,25 @@ pub fn keep_work_area(dock: RECT, edge: u32) {
         return;
     }
     let mut w = WORK.lock().unwrap();
-    let before = w.map_or(work, |(b, _)| b);
+    let before = w.iter().find(|(s, _, _)| *s == screen).map_or(work, |(_, b, _)| *b);
     let mut set = want;
     if unsafe { SystemParametersInfoW(SPI_SETWORKAREA, 0, (&mut set as *mut RECT).cast(), SPIF_SENDCHANGE) } != 0 {
-        *w = Some((before, want));
+        w.retain(|(s, _, _)| *s != screen);
+        w.push((screen, before, want));
     }
 }
 
-/// Undo `keep_work_area`, if the work area is still as Apron left it: on quitting, or before the
-/// dock moves to another screen. Explorer works it out again when the taskbar's state is put back.
+/// Undo `keep_work_area` on every screen, where the work area is still as Apron left it: on
+/// quitting, or before the docks move. Explorer works it out again when the taskbar's state is
+/// put back.
 pub fn give_back_work_area() {
-    let Some((before, ours)) = WORK.lock().unwrap().take() else { return };
-    let (_, work) = screen_at(POINT { x: (ours.left + ours.right) / 2, y: (ours.top + ours.bottom) / 2 });
-    let mut back = given_back(work, before, ours);
-    if back != work {
-        unsafe { SystemParametersInfoW(SPI_SETWORKAREA, 0, (&mut back as *mut RECT).cast(), SPIF_SENDCHANGE) };
+    let all = std::mem::take(&mut *WORK.lock().unwrap());
+    for (_, before, ours) in all {
+        let (_, work) = screen_at(POINT { x: (ours.left + ours.right) / 2, y: (ours.top + ours.bottom) / 2 });
+        let mut back = given_back(work, before, ours);
+        if back != work {
+            unsafe { SystemParametersInfoW(SPI_SETWORKAREA, 0, (&mut back as *mut RECT).cast(), SPIF_SENDCHANGE) };
+        }
     }
 }
 

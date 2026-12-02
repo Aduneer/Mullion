@@ -25,18 +25,19 @@
   const screens = [...SCREENS].sort((a, b) => a[1][0] - b[1][0]).map(([key, rect, scale, main], i) => ({ key, name: `Screen ${i + 1}`, main, rect, scale, hard: hard(rect) }));
   let settings = {
     theme: q.get("mode") || "auto", palette: q.get("palette") || "oriel", dwell: 150, glow: true,
-    corners: { a: ["bay", "nothing", "desktop", "apps"], b: ["nothing", "task-view", "nothing", "lock"] },
+    corners: { a: ["bay", String.raw`open:C:\Users\you\Documents\Projects`, "desktop", "apps"], b: ["nothing", "task-view", "nothing", "lock"] },
   };
   let autostart = true;
   const commands = {
     hello: () => ({
-      settings, actions: ACTIONS, screens, dwells: [100, 150, 250, 400, 600], autostart, mullion: q.get("mullion") === "1",
-      shared_look: q.get("look") === "1", icon: "/src-tauri/icons/128x128.png", version: "0.4.1",
+      settings, actions: ACTIONS, screens, dwells: [100, 150, 250, 400, 600], autostart, mullion: q.get("mullion") === "1", mullion_gets: q.get("mullion") === "1",
+      shared_look: q.get("look") === "1", icon: "/src-tauri/icons/128x128.png", version: "1.1.0",
       settings_path: String.raw`C:\Users\you\AppData\Roaming\Mitre\settings.json`,
     }),
     save_settings: ({ settings: s }) => (settings = s),
     set_autostart: ({ enabled }) => (autostart = enabled),
     get_apps: () => console.log("would open GitHub's releases page in the browser"),
+    pick_own: ({ folder }) => (folder ? "C:\\Users\\Ada\\Documents\\Projects" : "C:\\Program Files\\Notes\\notes.exe"),
   };
   window.__TAURI__ = {
     core: { invoke: async (cmd, args = {}) => (commands[cmd] ?? (() => null))(args) },

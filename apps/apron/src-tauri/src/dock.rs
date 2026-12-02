@@ -1,15 +1,19 @@
-//! Where the dock is, and when it shows. In the taskbar's place it's an app bar on the main
-//! screen, as the taskbar is: it claims its strip along the edge, so maximized windows stop at it.
-//! Floating (auto-hide), it claims nothing: it sits at the edge of the work area (above the
-//! taskbar, if Apron keeps it), hidden until the pointer reaches the edge, and goes again when the
-//! pointer leaves it. Either way it gets out of the way of a
-//! full-screen video or game.
+//! Where the docks are, and when they show. There's one, on the screen the settings name (it has
+//! the notification area's icons), or with **Every screen** one more on each of the others. In the
+//! taskbar's place each is an app bar on its screen, as the taskbar is: it claims its strip along
+//! the edge, so maximized windows stop at it. Floating (auto-hide), it claims nothing: it sits at
+//! the edge of its screen's work area (above the taskbar, if Apron keeps it), hidden until the
+//! pointer reaches that edge, and goes again when the pointer leaves it. Either way it gets out of
+//! the way of a full-screen video or game on its screen.
 //!
-//! The app bar is set up and moved on the main thread, which owns the dock's window; the beat
-//! (from the host's thread) and the pointer's watch only show or hide it, without waiting.
+//! The app bars are set up and moved on the main thread, which owns the docks' windows; the beat
+//! (from the host's thread) and the pointer's watch only show or hide them, without waiting. The
+//! table of docks is only locked to read or change it, never across a call to the shell, which
+//! may tell another dock something on the way.
 
 use crate::ffi::*;
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -36,20 +40,37 @@ pub struct Layout {
     pub float: bool,
 }
 
-static DOCK: AtomicIsize = AtomicIsize::new(0);
-static LAYOUT: Mutex<Layout> = Mutex::new(Layout { edge: ABE_BOTTOM, thickness: 66, float: false });
-static REGISTERED: AtomicBool = AtomicBool::new(false);
-/// The shelf's size the page last gave, in physical pixels: floating, the window is just that.
-static SHELF: Mutex<(i32, i32)> = Mutex::new((0, 0));
-static FULL_SCREEN: AtomicBool = AtomicBool::new(false);
-static REVEALED: AtomicBool = AtomicBool::new(false);
-/// A menu of the dock's is open: it stays while it is.
-pub static MENU_OPEN: AtomicBool = AtomicBool::new(false);
-static ON_SLIDE: OnceLock<Box<dyn Fn(bool) + Send + Sync>> = OnceLock::new();
+/// One dock, on one screen.
+#[derive(Clone, Debug)]
+struct Dock {
+    hwnd: isize,
+    /// Its screen, as Windows names it; empty for the main dock, which is on the screen the
+    /// settings name (`ffi::screen`).
+    device: String,
+    registered: bool,
+    /// The shelf's size the page last gave, in physical pixels: floating, the window is just that.
+    shelf: (i32, i32),
+    full_screen: bool,
+    revealed: bool,
+}
 
-/// What to call when the floating dock comes (true) or goes (false), for the page to slide it.
-pub fn on_slide(f: impl Fn(bool) + Send + Sync + 'static) {
+static DOCKS: Mutex<Vec<Dock>> = Mutex::new(Vec::new());
+static LAYOUT: Mutex<Layout> = Mutex::new(Layout { edge: ABE_BOTTOM, thickness: 66, float: false });
+/// A menu of a dock's is open: the docks stay while it is.
+pub static MENU_OPEN: AtomicBool = AtomicBool::new(false);
+static ON_SLIDE: OnceLock<Box<dyn Fn(isize, bool) + Send + Sync>> = OnceLock::new();
+static ON_SCREENS: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+
+/// What to call when a floating dock (by its window) comes (true) or goes (false), for its page
+/// to slide it.
+pub fn on_slide(f: impl Fn(isize, bool) + Send + Sync + 'static) {
     let _ = ON_SLIDE.set(Box::new(f));
+}
+
+/// What to call when the screens changed (one plugged in or out, or moved), so there's a dock on
+/// each that wants one.
+pub fn on_screens(f: impl Fn() + Send + Sync + 'static) {
+    let _ = ON_SCREENS.set(Box::new(f));
 }
 
 pub fn edge(name: &str) -> u32 {
@@ -60,49 +81,108 @@ pub fn edge(name: &str) -> u32 {
     }
 }
 
-pub fn hwnd() -> isize {
-    DOCK.load(Ordering::Relaxed)
-}
-
 pub fn layout() -> Layout {
     *LAYOUT.lock().unwrap()
 }
 
-/// The dock's window, on the main thread, once.
-pub fn init(hwnd: isize) {
-    DOCK.store(hwnd, Ordering::Relaxed);
+fn dock(hwnd: isize) -> Option<Dock> {
+    DOCKS.lock().unwrap().iter().find(|d| d.hwnd == hwnd).cloned()
+}
+
+fn change(hwnd: isize, f: impl FnOnce(&mut Dock)) {
+    if let Some(d) = DOCKS.lock().unwrap().iter_mut().find(|d| d.hwnd == hwnd) {
+        f(d);
+    }
+}
+
+/// Every dock's window, the main one first.
+pub fn all() -> Vec<isize> {
+    DOCKS.lock().unwrap().iter().map(|d| d.hwnd).collect()
+}
+
+/// The docks on screens of their own (not the main one), by window and screen.
+pub fn extras() -> Vec<(isize, String)> {
+    DOCKS.lock().unwrap().iter().filter(|d| !d.device.is_empty()).map(|d| (d.hwnd, d.device.clone())).collect()
+}
+
+/// A dock's window, on the main thread, once: `device` is its screen, or empty for the main dock.
+pub fn init(hwnd: isize, device: &str) {
+    {
+        let mut docks = DOCKS.lock().unwrap();
+        if docks.iter().any(|d| d.hwnd == hwnd) {
+            return;
+        }
+        let d = Dock { hwnd, device: device.to_string(), registered: false, shelf: (0, 0), full_screen: false, revealed: false };
+        if device.is_empty() {
+            docks.insert(0, d);
+        } else {
+            docks.push(d);
+        }
+    }
     unsafe { SetWindowSubclass(hwnd, proc_, SUBCLASS_ID, 0) };
 }
 
-/// Put the dock where `layout` says. Main thread.
+/// A dock whose screen has gone, or that's no longer wanted: its strip goes back, and it's
+/// forgotten. Main thread, before its window goes.
+pub fn remove(hwnd: isize) {
+    unregister(hwnd);
+    DOCKS.lock().unwrap().retain(|d| d.hwnd != hwnd);
+    unsafe { RemoveWindowSubclass(hwnd, proc_, SUBCLASS_ID) };
+}
+
+/// A dock's screen: its rectangle and work area. None for one whose screen has just gone.
+fn screen_of(hwnd: isize) -> Option<(RECT, RECT)> {
+    let d = dock(hwnd)?;
+    if d.device.is_empty() {
+        return Some(screen());
+    }
+    screens().into_iter().find(|s| s.device == d.device).map(|s| (s.rect, s.work))
+}
+
+/// The screen a dock is on, as Windows has it (HMONITOR), to tell which windows are on it.
+pub fn monitor(hwnd: isize) -> u64 {
+    unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) as u64 }
+}
+
+/// Put every dock where `layout` says. Main thread.
 pub fn apply(layout: Layout) {
     let was = std::mem::replace(&mut *LAYOUT.lock().unwrap(), layout);
-    let hwnd = hwnd();
-    if hwnd == 0 {
-        return;
-    }
-    if layout.float {
-        unregister();
-        REVEALED.store(false, Ordering::Relaxed);
-        place_floating();
-        update();
-    } else {
-        if was.edge != layout.edge {
-            unregister();
-        }
-        register();
-        place();
-        REVEALED.store(true, Ordering::Relaxed);
-        update();
+    for hwnd in all() {
+        apply_to(hwnd, was);
     }
 }
 
-/// Explorer started again and forgot every app bar: claim the strip again. Main thread.
+/// Put one dock where the layout says, as one just made: `was` is the layout it had. Main thread.
+pub fn apply_to(hwnd: isize, was: Layout) {
+    let layout = layout();
+    if layout.float {
+        unregister(hwnd);
+        change(hwnd, |d| d.revealed = false);
+        place_floating(hwnd);
+    } else {
+        if was.edge != layout.edge {
+            unregister(hwnd);
+        }
+        register(hwnd);
+        place(hwnd);
+        change(hwnd, |d| d.revealed = true);
+    }
+    update(hwnd);
+}
+
+/// A dock just made: put it where the others are. Main thread.
+pub fn place_new(hwnd: isize) {
+    apply_to(hwnd, layout());
+}
+
+/// Explorer started again and forgot every app bar: claim the strips again. Main thread.
 pub fn register_again() {
     if !layout().float {
-        unregister();
-        register();
-        place();
+        for hwnd in all() {
+            unregister(hwnd);
+            register(hwnd);
+            place(hwnd);
+        }
     }
 }
 
@@ -110,19 +190,33 @@ fn data(hwnd: isize, edge: u32) -> APPBARDATA {
     APPBARDATA { cbSize: std::mem::size_of::<APPBARDATA>() as u32, hWnd: hwnd, uCallbackMessage: 0, uEdge: edge, rc: RECT::default(), lParam: 0 }
 }
 
-fn register() {
-    if REGISTERED.swap(true, Ordering::Relaxed) {
+fn registered(hwnd: isize) -> bool {
+    dock(hwnd).is_some_and(|d| d.registered)
+}
+
+fn register(hwnd: isize) {
+    let Some(d) = dock(hwnd) else { return };
+    if d.registered {
         return;
     }
-    let mut abd = data(hwnd(), layout().edge);
+    change(hwnd, |d| d.registered = true);
+    let mut abd = data(hwnd, layout().edge);
     abd.uCallbackMessage = CALLBACK;
     unsafe { SHAppBarMessage(ABM_NEW, &mut abd) };
 }
 
-/// Give the strip back. Main thread; also on quit.
-pub fn unregister() {
-    if REGISTERED.swap(false, Ordering::Relaxed) {
-        unsafe { SHAppBarMessage(ABM_REMOVE, &mut data(hwnd(), layout().edge)) };
+/// Give a dock's strip back. Main thread.
+fn unregister(hwnd: isize) {
+    if registered(hwnd) {
+        change(hwnd, |d| d.registered = false);
+        unsafe { SHAppBarMessage(ABM_REMOVE, &mut data(hwnd, layout().edge)) };
+    }
+}
+
+/// Give every strip back. Main thread; also on quit.
+pub fn unregister_all() {
+    for hwnd in all() {
+        unregister(hwnd);
     }
 }
 
@@ -141,13 +235,12 @@ pub fn strip(area: RECT, edge: u32, depth: i32) -> RECT {
 }
 
 /// In the taskbar's place: ask the shell for the strip and move the dock into it.
-fn place() {
-    let hwnd = hwnd();
+fn place(hwnd: isize) {
     let l = layout();
-    if l.float || hwnd == 0 {
+    if l.float {
         return;
     }
-    let (screen, _) = screen();
+    let Some((screen, _)) = screen_of(hwnd) else { return };
     let depth = depth(hwnd, l.thickness);
     let mut abd = data(hwnd, l.edge);
     abd.rc = strip(screen, l.edge, depth);
@@ -161,18 +254,16 @@ fn place() {
     }
 }
 
-/// Floating: just the shelf, centred along the edge of the main screen's work area, which a kept
+/// Floating: just the shelf, centred along the edge of its screen's work area, which a kept
 /// taskbar keeps out of (a hidden one, auto-hiding, doesn't).
-fn place_floating() {
-    let hwnd = hwnd();
+fn place_floating(hwnd: isize) {
     let l = layout();
-    if !l.float || hwnd == 0 {
+    if !l.float {
         return;
     }
-    let (_, work) = screen();
-    let (w, h) = *SHELF.lock().unwrap();
+    let (Some(d), Some((_, work))) = (dock(hwnd), screen_of(hwnd)) else { return };
     let gap = depth(hwnd, GAP as u32);
-    let (w, h) = (w.max(1), h.max(1));
+    let (w, h) = (d.shelf.0.max(1), d.shelf.1.max(1));
     let (x, y) = floating_spot(work, l.edge, w, h, gap);
     unsafe { SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | 0x4000) }; // SWP_ASYNCWINDOWPOS
 }
@@ -188,29 +279,26 @@ fn floating_spot(work: RECT, edge: u32, w: i32, h: i32, gap: i32) -> (i32, i32) 
     }
 }
 
-/// The page's shelf is this size now (physical pixels).
-pub fn shelf(w: i32, h: i32) {
-    let changed = std::mem::replace(&mut *SHELF.lock().unwrap(), (w, h)) != (w, h);
+/// A dock's page says its shelf is this size now (physical pixels).
+pub fn shelf(hwnd: isize, w: i32, h: i32) {
+    let mut changed = false;
+    change(hwnd, |d| changed = std::mem::replace(&mut d.shelf, (w, h)) != (w, h));
     if changed && layout().float {
-        place_floating();
+        place_floating(hwnd);
     }
 }
 
-/// The dock's rectangle on screen.
-pub fn rect() -> Option<RECT> {
+/// A dock's rectangle on screen.
+pub fn rect(hwnd: isize) -> Option<RECT> {
     let mut rc = RECT::default();
-    (hwnd() != 0 && unsafe { GetWindowRect(hwnd(), &mut rc) } != 0).then_some(rc)
+    (hwnd != 0 && unsafe { GetWindowRect(hwnd, &mut rc) } != 0).then_some(rc)
 }
 
-/// Show or hide the dock as things stand: not over a full-screen app, and, floating, only once
-/// the pointer has called it. Never waits.
-fn update() {
-    let hwnd = hwnd();
-    if hwnd == 0 {
-        return;
-    }
-    let l = layout();
-    let want = !FULL_SCREEN.load(Ordering::Relaxed) && (!l.float || REVEALED.load(Ordering::Relaxed));
+/// Show or hide a dock as things stand: not over a full-screen app on its screen, and,
+/// floating, only once the pointer has called it. Never waits.
+fn update(hwnd: isize) {
+    let Some(d) = dock(hwnd) else { return };
+    let want = !d.full_screen && (!layout().float || d.revealed);
     let shown = unsafe { IsWindowVisible(hwnd) } != 0;
     if want && !shown {
         unsafe {
@@ -222,25 +310,29 @@ fn update() {
     }
 }
 
-/// The host's beat: a full-screen app or game on the main screen hides the dock until it's gone.
+/// The host's beat: a full-screen app or game on a dock's screen hides that dock until it's gone.
 pub fn beat() {
-    let full = full_screen();
-    if FULL_SCREEN.swap(full, Ordering::Relaxed) != full {
-        update();
+    for hwnd in all() {
+        let full = full_screen(hwnd);
+        let mut was = full;
+        change(hwnd, |d| was = std::mem::replace(&mut d.full_screen, full));
+        if was != full {
+            update(hwnd);
+        }
     }
 }
 
-fn full_screen() -> bool {
+fn full_screen(hwnd: isize) -> bool {
     unsafe {
         let fg = GetForegroundWindow();
-        if fg == 0 || fg == hwnd() {
+        if fg == 0 || all().contains(&fg) {
             return false;
         }
         if image_path(pid_of(fg)).is_some_and(|p| ours(&p)) {
             return false;
         }
-        let (screen, _) = screen();
-        if MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) != MonitorFromWindow(hwnd(), MONITOR_DEFAULTTONEAREST) {
+        let Some((screen, _)) = screen_of(hwnd) else { return false };
+        if MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) != MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) {
             return false;
         }
         let style = GetWindowLongW(fg, GWL_STYLE) as u32;
@@ -261,45 +353,49 @@ fn ours(exe: &str) -> bool {
 }
 
 /// Floating: watch the pointer, ten times a second, from a thread of its own; only while
-/// floating, and it does nothing else.
+/// floating, and it does nothing else. Each dock comes from its own screen's edge.
 pub fn watch_pointer() {
     let _ = std::thread::Builder::new().name("pointer".into()).spawn(|| {
-        let mut at_edge: Option<Instant> = None;
-        let mut away: Option<Instant> = None;
+        let mut at_edge: HashMap<isize, Instant> = HashMap::new();
+        let mut away: HashMap<isize, Instant> = HashMap::new();
         loop {
             std::thread::sleep(Duration::from_millis(100));
             let l = layout();
-            if !l.float || hwnd() == 0 {
-                at_edge = None;
-                away = None;
+            let docks: Vec<Dock> = DOCKS.lock().unwrap().clone();
+            at_edge.retain(|h, _| docks.iter().any(|d| d.hwnd == *h));
+            away.retain(|h, _| docks.iter().any(|d| d.hwnd == *h));
+            if !l.float || docks.is_empty() {
+                at_edge.clear();
+                away.clear();
                 continue;
             }
             let mut pt = POINT::default();
             if unsafe { GetCursorPos(&mut pt) } == 0 {
                 continue;
             }
-            let (screen, _) = screen();
-            let revealed = REVEALED.load(Ordering::Relaxed);
-            if !revealed {
-                if FULL_SCREEN.load(Ordering::Relaxed) || !touches_edge(screen, l.edge, pt) {
-                    at_edge = None;
-                    continue;
-                }
-                let since = *at_edge.get_or_insert_with(Instant::now);
-                if since.elapsed() >= REVEAL_AFTER {
-                    at_edge = None;
-                    slide(true);
-                }
-            } else {
-                let near = rect().is_some_and(|r| near_dock(r, screen, l.edge, pt));
-                if near || MENU_OPEN.load(Ordering::Relaxed) {
-                    away = None;
-                    continue;
-                }
-                let since = *away.get_or_insert_with(Instant::now);
-                if since.elapsed() >= CONCEAL_AFTER {
-                    away = None;
-                    slide(false);
+            for d in docks {
+                let Some((screen, _)) = screen_of(d.hwnd) else { continue };
+                if !d.revealed {
+                    if d.full_screen || !touches_edge(screen, l.edge, pt) {
+                        at_edge.remove(&d.hwnd);
+                        continue;
+                    }
+                    let since = *at_edge.entry(d.hwnd).or_insert_with(Instant::now);
+                    if since.elapsed() >= REVEAL_AFTER {
+                        at_edge.remove(&d.hwnd);
+                        slide(d.hwnd, true);
+                    }
+                } else {
+                    let near = rect(d.hwnd).is_some_and(|r| near_dock(r, screen, l.edge, pt));
+                    if near || MENU_OPEN.load(Ordering::Relaxed) {
+                        away.remove(&d.hwnd);
+                        continue;
+                    }
+                    let since = *away.entry(d.hwnd).or_insert_with(Instant::now);
+                    if since.elapsed() >= CONCEAL_AFTER {
+                        away.remove(&d.hwnd);
+                        slide(d.hwnd, false);
+                    }
                 }
             }
         }
@@ -311,9 +407,9 @@ fn touches_edge(screen: RECT, edge: u32, pt: POINT) -> bool {
     let along_x = pt.x >= screen.left + CORNER && pt.x < screen.right - CORNER;
     let along_y = pt.y >= screen.top + CORNER && pt.y < screen.bottom - CORNER;
     match edge {
-        ABE_LEFT => pt.x <= screen.left && along_y,
-        ABE_RIGHT => pt.x >= screen.right - 1 && along_y,
-        _ => pt.y >= screen.bottom - 1 && along_x,
+        ABE_LEFT => pt.x <= screen.left && pt.x > screen.left - 2 && along_y,
+        ABE_RIGHT => pt.x >= screen.right - 1 && pt.x < screen.right + 1 && along_y,
+        _ => pt.y >= screen.bottom - 1 && pt.y < screen.bottom + 1 && along_x,
     }
 }
 
@@ -328,21 +424,21 @@ fn near_dock(dock: RECT, screen: RECT, edge: u32, pt: POINT) -> bool {
     pt.x >= r.left && pt.x < r.right && pt.y >= r.top && pt.y < r.bottom
 }
 
-/// Floating: bring the dock (the page slides it in), or send it away (the page slides it out,
+/// Floating: bring a dock (its page slides it in), or send it away (the page slides it out,
 /// then the window hides).
-fn slide(show: bool) {
-    REVEALED.store(show, Ordering::Relaxed);
+fn slide(hwnd: isize, show: bool) {
+    change(hwnd, |d| d.revealed = show);
     if let Some(f) = ON_SLIDE.get() {
-        f(show);
+        f(hwnd, show);
     }
     if show {
-        place_floating();
-        update();
+        place_floating(hwnd);
+        update(hwnd);
     } else {
-        std::thread::spawn(|| {
+        std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(180));
-            if !REVEALED.load(Ordering::Relaxed) {
-                update();
+            if dock(hwnd).is_some_and(|d| !d.revealed) {
+                update(hwnd);
             }
         });
     }
@@ -350,19 +446,22 @@ fn slide(show: bool) {
 
 unsafe extern "system" fn settled(hwnd: isize, _msg: u32, id: usize, _time: u32) {
     KillTimer(hwnd, id);
-    place();
+    place(hwnd);
 }
 
 unsafe extern "system" fn proc_(hwnd: isize, msg: u32, wparam: usize, lparam: isize, _id: usize, _data: usize) -> isize {
     match msg {
         CALLBACK if wparam == ABN_POSCHANGED => {
-            place();
+            place(hwnd);
             // While the taskbar hides or shows, the shell can answer with where things were.
             SetTimer(hwnd, SETTLE, 400, settled);
         }
         REPLACE => {
-            place();
-            place_floating();
+            place(hwnd);
+            place_floating(hwnd);
+            if let Some(f) = ON_SCREENS.get() {
+                f();
+            }
         }
         WM_DISPLAYCHANGE | WM_DPICHANGED => {
             let r = DefSubclassProc(hwnd, msg, wparam, lparam);
@@ -370,14 +469,15 @@ unsafe extern "system" fn proc_(hwnd: isize, msg: u32, wparam: usize, lparam: is
             return r;
         }
         // The shell asks app bars to pass these on, so it can keep their z-order right.
-        WM_ACTIVATE if REGISTERED.load(Ordering::Relaxed) => {
+        WM_ACTIVATE if registered(hwnd) => {
             SHAppBarMessage(ABM_ACTIVATE, &mut data(hwnd, layout().edge));
         }
-        WM_WINDOWPOSCHANGED if REGISTERED.load(Ordering::Relaxed) => {
+        WM_WINDOWPOSCHANGED if registered(hwnd) => {
             SHAppBarMessage(ABM_WINDOWPOSCHANGED, &mut data(hwnd, layout().edge));
         }
         WM_NCDESTROY => {
-            unregister();
+            unregister(hwnd);
+            DOCKS.lock().unwrap().retain(|d| d.hwnd != hwnd);
             RemoveWindowSubclass(hwnd, proc_, SUBCLASS_ID);
         }
         _ => {}
@@ -416,6 +516,11 @@ mod tests {
         assert!(!touches_edge(SCREEN, ABE_BOTTOM, p(2555, 1079)));
         assert!(touches_edge(SCREEN, ABE_LEFT, p(0, 500)));
         assert!(touches_edge(SCREEN, ABE_RIGHT, p(2559, 500)));
+        // A screen to the right, its bottom lower: its pointer doesn't call this screen's dock.
+        let right = RECT { left: 2560, top: 0, right: 4480, bottom: 1200 };
+        assert!(touches_edge(right, ABE_BOTTOM, p(3000, 1199)));
+        assert!(!touches_edge(SCREEN, ABE_BOTTOM, p(2000, 1199)));
+        assert!(!touches_edge(right, ABE_LEFT, p(100, 500)));
         let dock = RECT { left: 980, top: 966, right: 1580, bottom: 1026 };
         assert!(near_dock(dock, SCREEN, ABE_BOTTOM, p(1000, 1060)));
         assert!(near_dock(dock, SCREEN, ABE_BOTTOM, p(1000, 960)));

@@ -84,9 +84,8 @@ like Task Manager, comes to the front.
 ## The taskbar
 
 By default Apron takes the taskbar's place: it hides the taskbar and sits on the bottom edge of
-your main screen (or the screen you choose), and maximized windows stop at Apron as they did at the
-taskbar. Quit Apron and the
-taskbar comes back, as it was. If Apron stops some other way (it crashes, or Task Manager ends it),
+your main screen (or the screen you choose, or every screen), and maximized windows stop at Apron
+as they did at the taskbar. Quit Apron and the taskbar comes back, as it was. If Apron stops some other way (it crashes, or Task Manager ends it),
 a small helper that waits beside it, `apron-guard.exe`, puts the taskbar back; failing that, the
 next time Apron starts, it does. If Windows Explorer restarts, Apron hides the new taskbar again.
 
@@ -139,10 +138,15 @@ sign-in entry.
 **Settings…** in the notification-area menu, or **Apron Settings…** when you right-click the dock.
 Changes apply and save as you make them, to `%APPDATA%\Apron\settings.json`:
 
+- **Every screen**: with more than one, a dock on each of them
+- **Only that screen's windows**, with a dock on every screen: each dock shows the apps with
+  windows on its own screen, and your pinned apps. Off, each shows every app
 - **Screen**: with more than one, which the dock is on (the main one until you choose; and again
-  while the one you chose isn't plugged in)
-- **Edge**: bottom, left or right, of that screen
+  while the one you chose isn't plugged in). With a dock on every screen, **Notification area**:
+  which dock has the notification area's icons
+- **Edge**: bottom, left or right, of that screen (of each, with every screen)
 - **Size**: small, medium or large icons
+- **Magnify**: the icons grow a little as the pointer passes over them (off until you turn it on)
 - **Auto-hide**: out of sight until the pointer reaches the edge
 - **Keep Windows' taskbar**, with auto-hide: the taskbar stays, and Apron floats above it
 - **Keep the icons in the dock too**: while Lintel shows the notification area's icons on its
@@ -194,8 +198,10 @@ there: Apron tells them as it starts. Quit the app and start it again. If it's s
 [say which app](https://github.com/Aduneer/Mullion/issues/new/choose).
 
 **Can I have the dock on another screen?**
-Yes: **Screen** in Apron's settings. There's one dock, on the screen you choose; the taskbars on
-every screen are hidden while Apron replaces them.
+Yes: **Screen** in Apron's settings puts it on the screen you choose, or turn on **Every screen**
+for one on each. Then **Only that screen's windows** chooses whether each dock shows every app or
+just those with windows on its screen, and the notification area's icons stay on one dock. The
+taskbars on every screen are hidden while Apron replaces them.
 
 **It doesn't show over a game.**
 On purpose: while a full-screen app or game is in front, Apron steps out of the way.
@@ -213,8 +219,6 @@ becomes possible.
 
 ## Roadmap
 
-- A dock on every screen
-- Magnification as the pointer passes over the icons
 - Signed releases, then winget
 
 Something you'd like to see? Say so in [Discussions](https://github.com/Aduneer/Mullion/discussions).
