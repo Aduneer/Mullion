@@ -17,14 +17,15 @@ full.
   content security policy keeps its pages from loading anything that isn't part of the app.
   **Get it**, shown only when Fanlight isn't installed, opens Mullion's latest release on GitHub
   in your browser, and its button says so.
-- **The taskbar.** Unless **Float and auto-hide** is on, Apron hides Windows' taskbars
-  (`ShowWindow` on Explorer's `Shell_TrayWnd` and `Shell_SecondaryTrayWnd`), sets the taskbar to
-  auto-hide (`SHAppBarMessage`, `ABM_SETSTATE`), and keeps its screen's work area clear of
-  the dock (`SystemParametersInfo`, `SPI_SETWORKAREA`, not saved past sign-out). It saves the
-  taskbar's auto-hide state as it found it in `%APPDATA%\Apron\taskbar-state`, and puts it all
-  back when it quits. `apron-guard.exe`, which Apron starts beside it, waits for Apron to end and, if
-  that file is still there, runs `apron.exe --restore-taskbar` to put the taskbar back; Apron's and
-  Mullion's uninstallers run the same. It changes nothing else of Explorer's.
+- **The taskbar.** Unless **Keep Windows' taskbar** is on (with **Auto-hide**), Apron hides Windows'
+  taskbars (`ShowWindow` on Explorer's `Shell_TrayWnd` and `Shell_SecondaryTrayWnd`), sets the
+  taskbar to auto-hide (`SHAppBarMessage`, `ABM_SETSTATE`), and, unless the dock auto-hides, keeps
+  its screen's work area clear of the dock (`SystemParametersInfo`, `SPI_SETWORKAREA`, not saved
+  past sign-out). It saves the taskbar's auto-hide state as it found it in
+  `%APPDATA%\Apron\taskbar-state`, and puts it all back when it quits. `apron-guard.exe`, which
+  Apron starts beside it, waits for Apron to end and, if that file is still there, runs `apron.exe
+  --restore-taskbar` to put the taskbar back; Apron's and Mullion's uninstallers run the same. It
+  changes nothing else of Explorer's.
 - **The notification area.** Apron makes a window of the taskbar's class (`Shell_TrayWnd`), so the
   messages apps send to add, change and remove their icons there come to Apron. It keeps, in memory
   only, what each one carries: its icon, its tooltip, the window and message it answers to, and
@@ -60,7 +61,7 @@ full.
 - It starts Fanlight from Mullion's folder or where its own installer put it, with `--toggle
   --apps`, the same way Mullion starts it; besides that and `apron-guard.exe`, it starts no program
   of its own accord.
-- Floating, it looks where the pointer is ten times a second, to show the dock at the edge. It
+- With **Auto-hide** on, it looks where the pointer is ten times a second, to show the dock at the edge. It
   never reads keys or mouse buttons.
 - What it keeps, in `%APPDATA%\Apron`: `settings.json`, your settings and the apps you pinned (their
   paths and names), and `taskbar-state` while it's hiding the taskbar. Nothing else.

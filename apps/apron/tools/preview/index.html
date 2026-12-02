@@ -5,7 +5,8 @@
   <title>Apron preview</title>
   <style>
     /* A stand-in screen: a made-up wallpaper, a window, and the dock along an edge (host.js).
-       With ?float=1 Windows' taskbar stays, and the dock floats above it. */
+       With ?float=1 the dock auto-hides, above Windows' taskbar; with &taskbar=0 too, the taskbar
+       stays hidden and the dock floats at the screen's edge. */
     html, body { margin: 0; height: 100%; overflow: hidden; font: 13px "Segoe UI", system-ui, sans-serif; }
     body { background: var(--wallpaper) center / cover, #27375a; }
     #dock { position: absolute; border: 0; display: block; background: transparent; color-scheme: dark; }
@@ -14,7 +15,7 @@
       position: absolute; left: 0; right: 0; bottom: 0; height: 48px; display: none; justify-content: center; align-items: center; gap: 6px;
       background: rgba(28, 28, 30, .86); border-top: 1px solid rgba(255,255,255,.08);
     }
-    body.float #taskbar { display: flex; }
+    body.taskbar #taskbar { display: flex; }
     #taskbar span { width: 24px; height: 24px; margin: 6px; border-radius: 7px; background: rgba(255,255,255,.25); }
     .window {
       position: absolute; left: 22%; top: 9%; width: 56%; height: 62%; border-radius: 8px; overflow: hidden;

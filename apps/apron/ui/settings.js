@@ -1,6 +1,6 @@
 "use strict";
 // Apron's settings: which edge the dock sits on and how big it is, whether it takes the taskbar's
-// place or floats above it, whether it keeps the notification area's icons while Lintel shows
+// place or auto-hides (with the taskbar hidden or kept), whether it keeps the notification area's icons while Lintel shows
 // them, its look, and its sign-in entry. Each change is saved as it's made and
 // works at once.
 {
@@ -50,9 +50,12 @@ function draw() {
     ${screenRow()}
     ${setRow("Edge", hello.screens.length > 1 ? "Of its screen" : "Of the main screen", seg("edge", [["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]], s.edge))}
     ${setRow("Size", "Of the app icons", seg("size", [["small", "Small"], ["medium", "Medium"], ["large", "Large"]], s.size))}
-    ${setRow("Float and auto-hide", s.float
-      ? "Windows’ taskbar stays; Apron floats above it while the pointer is at the edge"
-      : "Off, Apron takes the taskbar’s place and hides it until Apron quits", sw(`data-set="float"`, s.float, "Float and auto-hide"))}
+    ${setRow("Auto-hide", s.float
+      ? "Apron slides in when the pointer reaches the edge, and away when it leaves"
+      : "Off, Apron stays in the taskbar’s place, and hides the taskbar until Apron quits", sw(`data-set="float"`, s.float, "Auto-hide"))}
+    ${s.float ? setRow("Keep Windows’ taskbar", s.keep_taskbar
+      ? "The taskbar stays, and Apron floats above it"
+      : "Off, Apron hides the taskbar until Apron quits", sw(`data-set="keep_taskbar"`, !!s.keep_taskbar, "Keep Windows’ taskbar")) : ""}
     <p class="hint" style="padding-top:8px">Click an app to bring it forward, again to minimize it, or pick a window when it has several; middle-click for a new window; right-click for its windows, Pin and Quit. Drag pinned apps to put them in order.</p>
     ${hello.fanlight ? "" : setRow("Fanlight isn’t installed", "The dock’s first button shows your apps once it is",
       `<button class="btn" data-do="get" title="Opens GitHub in your browser">Get it${OUT}</button>`)}
@@ -74,7 +77,7 @@ function draw() {
     ${hello.mullion
       ? setRow("Start at sign-in", "Mullion starts Apron: see Mullion Settings", "")
       : setRow("Start at sign-in", "", sw(`data-do="autostart"`, hello.autostart, "Start at sign-in"))}
-    ${setRow("Quit Apron", s.float ? "Until you start it again" : "The taskbar comes back until you start it again", `<button class="btn danger" data-do="quit">Quit</button>`)}
+    ${setRow("Quit Apron", s.float && s.keep_taskbar ? "Until you start it again" : "The taskbar comes back until you start it again", `<button class="btn danger" data-do="quit">Quit</button>`)}
     <p class="about">Apron ${esc(hello.version)} · part of the Mullion suite, with Oriel, Lintel, Fanlight, Bay, Sash and Mitre<br>Settings: ${esc(hello.settings_path)}</p>`;
   drawPins();
   drawPicker();
@@ -177,7 +180,7 @@ setv.addEventListener("change", e => {
 
 // Mullion's look for every app changed, or went on or off.
 T.event.listen("look", e => { if (hello) hello.shared_look = e.payload; });
-// The dock's menu changed something (Float and auto-hide), or the look changed.
+// The dock's menu changed something (Auto-hide), or the look changed.
 T.event.listen("settings", e => { if (!hello) return; settings = e.payload; applyTheme(); draw(); });
 // Lintel started or stopped showing the notification area's icons.
 T.event.listen("lintel_tray", e => { if (!hello) return; hello.lintel_tray = e.payload; draw(); });

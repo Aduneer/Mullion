@@ -34,9 +34,14 @@ pub struct Settings {
     pub edge: String,
     /// "small", "medium" or "large" (`SIZES`).
     pub size: String,
-    /// Float and auto-hide: keep Windows' taskbar, and float the dock above it while the pointer
-    /// is at the edge. Off, the dock takes the taskbar's place and the taskbar is hidden.
+    /// Auto-hide: the dock floats at the edge, out of sight until the pointer reaches it. Off, it
+    /// stays, in the taskbar's place, with the taskbar hidden.
     pub float: bool,
+    /// With auto-hide on, keep Windows' taskbar too, and float the dock above it. Missing from
+    /// settings saved before the two were split, when auto-hide always kept the taskbar: `clamp`
+    /// makes it what it was then.
+    #[serde(default)]
+    pub keep_taskbar: Option<bool>,
     /// Keep the notification area's icons in the dock while Lintel shows them on its bar too.
     /// Off, they're only on Lintel's bar then, so nothing shows twice.
     pub tray_too: bool,
@@ -54,6 +59,7 @@ impl Default for Settings {
             edge: "bottom".into(),
             size: "medium".into(),
             float: false,
+            keep_taskbar: Some(false),
             tray_too: false,
             pins: Vec::new(),
         }
@@ -112,6 +118,9 @@ impl Settings {
         if !SIZES.iter().any(|(s, _)| *s == self.size) {
             self.size = d.size;
         }
+        if self.keep_taskbar.is_none() {
+            self.keep_taskbar = Some(self.float);
+        }
         let mut seen = Vec::new();
         self.pins.retain(|p| !p.key.is_empty() && !p.launch.is_empty() && !seen.contains(&p.key) && {
             seen.push(p.key.clone());
@@ -131,6 +140,11 @@ impl Settings {
         self.icon_px() + 26
     }
 
+    /// Windows' taskbar stays (auto-hide on, and keep it); otherwise Apron hides it.
+    pub fn keeps_taskbar(&self) -> bool {
+        self.float && self.keep_taskbar != Some(false)
+    }
+
     pub fn is_pinned(&self, key: &str) -> bool {
         self.pins.iter().any(|p| p.key == key)
     }
@@ -147,6 +161,21 @@ mod tests {
         assert_eq!((s.palette.as_str(), s.theme.as_str(), s.edge.as_str(), s.size.as_str(), s.float), ("nord", "auto", "bottom", "medium", true));
         let s: Settings = serde_json::from_str(r#"{"palette":"<script>"}"#).unwrap();
         assert_eq!(s.clamp(), Settings::default());
+    }
+
+    #[test]
+    fn auto_hide_keeps_the_taskbar_only_if_asked() {
+        // Saved before the split: auto-hide kept the taskbar, and still does.
+        let s: Settings = serde_json::from_str(r#"{"float":true}"#).unwrap();
+        assert!(s.clamp().keeps_taskbar());
+        let s: Settings = serde_json::from_str(r#"{"float":false}"#).unwrap();
+        assert!(!s.clamp().keeps_taskbar());
+        // Since: auto-hide alone hides the taskbar too, and without auto-hide it's always hidden.
+        let s = Settings { float: true, keep_taskbar: Some(false), ..Settings::default() };
+        assert!(!s.keeps_taskbar());
+        let s = Settings { float: false, keep_taskbar: Some(true), ..Settings::default() };
+        assert!(!s.keeps_taskbar());
+        assert!(!Settings::default().keeps_taskbar());
     }
 
     #[test]

@@ -3,8 +3,9 @@
 
 //! Apron: a dock. The apps you've pinned and the ones running, a dot for each window, the button for
 //! Fanlight's apps, and the notification area's icons, on a shelf along the bottom of the screen.
-//! By default it takes the taskbar's place, and the taskbar is hidden while it runs (`taskbar`);
-//! or it floats above the taskbar and hides until the pointer reaches the edge (`dock`).
+//! By default it takes the taskbar's place, and the taskbar is hidden while it runs (`taskbar`).
+//! With auto-hide it floats at the edge and hides until the pointer reaches it (`dock`): in the
+//! taskbar's place still, or above the taskbar if it's asked to keep it.
 //!
 //! It hosts the notification area itself (`host`), so the icons are there with the taskbar
 //! hidden, and Explorer's tray keeps all of them too. It passes them on to Lintel, which shows them
@@ -181,7 +182,7 @@ fn main() {
             ffi::set_screen(&settings.screen);
             dock::apply(layout(&settings));
             create_picker(app.handle())?;
-            if settings.float {
+            if settings.keeps_taskbar() {
                 // Put back a taskbar an Apron that crashed left hidden.
                 taskbar::restore();
             } else {
@@ -251,7 +252,7 @@ fn explorer_restarted(app: &AppHandle) {
         let a = app.clone();
         let _ = app.run_on_main_thread(move || {
             dock::register_again();
-            if !a.state::<SettingsState>().0.lock().unwrap().float {
+            if !a.state::<SettingsState>().0.lock().unwrap().keeps_taskbar() {
                 taskbar::hide();
             }
         });
@@ -810,7 +811,7 @@ fn dock_menu(app: AppHandle, window: WebviewWindow, x: f64, y: f64) {
     let entries = [
         menu::item("Apron Settings…"),
         menu::Entry::Separator,
-        menu::Entry::Item { text: "Float and auto-hide".into(), checked: float, enabled: true },
+        menu::Entry::Item { text: "Auto-hide".into(), checked: float, enabled: true },
         menu::Entry::Separator,
         menu::item("Quit Apron"),
     ];
@@ -990,15 +991,16 @@ fn save_settings(app: AppHandle, state: State<SettingsState>, settings: Settings
         taskbar::give_back_work_area();
         ffi::set_screen(&settings.screen);
         dock::apply(layout(&settings));
-    } else if layout(&previous) != layout(&settings) {
+    } else if layout(&previous) != layout(&settings) || previous.keeps_taskbar() != settings.keeps_taskbar() {
         if settings.float && !previous.float {
-            dock::apply(layout(&settings));
+            // Floating, the dock keeps no strip of the screen: windows can use all of it.
+            taskbar::give_back_work_area();
+        }
+        dock::apply(layout(&settings));
+        if !settings.keeps_taskbar() {
+            taskbar::hide();
+        } else if !previous.keeps_taskbar() {
             taskbar::restore();
-        } else {
-            dock::apply(layout(&settings));
-            if !settings.float {
-                taskbar::hide();
-            }
         }
     }
     let shown = settings.shown();

@@ -45,8 +45,9 @@ one that's open, and the notification area's icons, on a shelf in the middle of 
   **Notification area icons** keeps them in the dock alone).
 - **Your apps grid.** The first button opens [Fanlight](../fanlight/README.md)'s Apps grid, every
   app you have at once.
-- **Taskbar or not.** Apron takes the taskbar's place, and gives it back when it quits. Or keep the
-  taskbar and have Apron float above it when you push the pointer to the edge.
+- **Taskbar or not.** Apron takes the taskbar's place, and gives it back when it quits. It can
+  auto-hide, sliding in when you push the pointer to the edge, with the taskbar gone or kept
+  below it.
 - **Private.** No account, no telemetry, and it never goes online. See [SECURITY.md](SECURITY.md).
 - **Looks like it belongs.** Six palettes, each in dark and light, solid or glass, and Auto to
   follow Windows: the same ones as [Oriel](../oriel/README.md), [Lintel](../lintel/README.md),
@@ -62,7 +63,7 @@ one that's open, and the notification area's icons, on a shelf in the middle of 
 | Middle-click an app | A new window of it |
 | Right-click an app | Its windows, **New window**, **Pin** or **Unpin**, and **Quit** |
 | Drag a pinned app | Put it somewhere else among the pinned ones |
-| Right-click the dock | **Apron Settings…**, **Float and auto-hide**, **Quit Apron** |
+| Right-click the dock | **Apron Settings…**, **Auto-hide**, **Quit Apron** |
 | The first button | Fanlight's Apps grid (greyed out until Fanlight is installed) |
 | An icon at the right end | What it does on the taskbar: click, double-click or right-click |
 | **^** | The notification area's icons Windows keeps out of sight |
@@ -89,8 +90,9 @@ taskbar comes back, as it was. If Apron stops some other way (it crashes, or Tas
 a small helper that waits beside it, `apron-guard.exe`, puts the taskbar back; failing that, the
 next time Apron starts, it does. If Windows Explorer restarts, Apron hides the new taskbar again.
 
-Turn on **Float and auto-hide** to keep the taskbar instead. Apron then floats above it, out of
-sight until you push the pointer to the edge, and slides away when the pointer leaves.
+Turn on **Auto-hide** and Apron stays out of sight until you push the pointer to the edge, then
+slides away when the pointer leaves; windows get the whole screen. The taskbar stays hidden, or
+turn on **Keep Windows' taskbar** too, and Apron floats above the taskbar instead.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/float.png">
@@ -141,7 +143,8 @@ Changes apply and save as you make them, to `%APPDATA%\Apron\settings.json`:
   while the one you chose isn't plugged in)
 - **Edge**: bottom, left or right, of that screen
 - **Size**: small, medium or large icons
-- **Float and auto-hide**: keep the taskbar, and float above it at the edge
+- **Auto-hide**: out of sight until the pointer reaches the edge
+- **Keep Windows' taskbar**, with auto-hide: the taskbar stays, and Apron floats above it
 - **Keep the icons in the dock too**: while Lintel shows the notification area's icons on its
   bar, the dock leaves them out unless this is on
 - **Theme**: Auto, dark or light, a **palette**, and **Glass**: the wallpaper, blurred, behind the
@@ -149,8 +152,8 @@ Changes apply and save as you make them, to `%APPDATA%\Apron\settings.json`:
 - **Start at sign-in**
 
 <p>
-  <img width="420" alt="Apron's settings, dark: the edge, the size, Float and auto-hide off, the look and Start at sign-in" src="docs/images/settings-dark.png">
-  <img width="420" alt="Apron's settings in the Catppuccin palette, light, with Float and auto-hide on" src="docs/images/settings-light.png">
+  <img width="420" alt="Apron's settings, dark: the edge, the size, Auto-hide off, the look and Start at sign-in" src="docs/images/settings-dark.png">
+  <img width="420" alt="Apron's settings in the Catppuccin palette, light, with Auto-hide and Keep Windows' taskbar on" src="docs/images/settings-light.png">
 </p>
 
 ## Part of Mullion
@@ -173,8 +176,8 @@ An apron is the trim just under a window's sill, the lowest part of the frame, s
 
 **Where's the clock?**
 Not in Apron: the dock keeps to your apps. [Lintel](../lintel/README.md)'s menu bar has one, and
-the two are made to go together. Or turn on **Float and auto-hide**, and the taskbar keeps its
-clock.
+the two are made to go together. Or turn on **Auto-hide** and **Keep Windows' taskbar**, and the
+taskbar keeps its clock.
 
 **And Start?**
 The <kbd>Win</kbd> key still opens Windows' Start menu. Apron's first button opens Fanlight's Apps

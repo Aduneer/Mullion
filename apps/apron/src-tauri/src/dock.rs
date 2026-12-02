@@ -1,7 +1,8 @@
 //! Where the dock is, and when it shows. In the taskbar's place it's an app bar on the main
 //! screen, as the taskbar is: it claims its strip along the edge, so maximized windows stop at it.
-//! Floating, it claims nothing: it sits above the taskbar, hidden until the pointer reaches the
-//! edge, and goes again when the pointer leaves it. Either way it gets out of the way of a
+//! Floating (auto-hide), it claims nothing: it sits at the edge of the work area (above the
+//! taskbar, if Apron keeps it), hidden until the pointer reaches the edge, and goes again when the
+//! pointer leaves it. Either way it gets out of the way of a
 //! full-screen video or game.
 //!
 //! The app bar is set up and moved on the main thread, which owns the dock's window; the beat
@@ -160,8 +161,8 @@ fn place() {
     }
 }
 
-/// Floating: just the shelf, centred along the edge of the main screen's work area, which the
-/// taskbar keeps out of.
+/// Floating: just the shelf, centred along the edge of the main screen's work area, which a kept
+/// taskbar keeps out of (a hidden one, auto-hiding, doesn't).
 fn place_floating() {
     let hwnd = hwnd();
     let l = layout();

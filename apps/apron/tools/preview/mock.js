@@ -4,7 +4,7 @@
 //
 // URL options (the harness page's, or the settings page's own), all optional:
 //   mode=dark|light (otherwise Windows' own)  palette=nord  edge=bottom|left|right
-//   size=small|medium|large  float=1  glass=1  mullion=1 (started by Mullion)
+//   size=small|medium|large  float=1 (auto-hide, keeping the taskbar; taskbar=0 hides it)  glass=1  mullion=1 (started by Mullion)
 //   look=1 (Mullion's look for every app)  fanlight=0 (not installed)  tray=0 (no icons)
 //   lintel=1 (Lintel shows the notification area's icons)
 //   screens=1..4 (how many screens; settings)  screen=\\.\DISPLAY9 (the one chosen; settings)
@@ -60,6 +60,7 @@
   let settings = {
     theme: q.get("mode") || "auto", palette: q.get("palette") || "oriel", glass: q.get("glass") === "1",
     edge: q.get("edge") || "bottom", size: q.get("size") || "medium", float: q.get("float") === "1",
+    keep_taskbar: q.get("float") === "1" && q.get("taskbar") !== "0",
     screen: q.get("screen") || "", tray_too: false,
   };
   let autostart = true;

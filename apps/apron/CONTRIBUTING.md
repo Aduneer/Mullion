@@ -86,8 +86,10 @@ it, which waits for Apron's process to end and, if the file is still there, runs
 `apron.exe --restore-taskbar`. That flag is handled before anything else starts, does nothing if
 the file isn't there, and is also what the uninstallers run.
 
-With **Float and auto-hide** on, none of that happens: no app bar, the taskbar untouched, and the
-dock's window is just the shelf, topmost. A thread looks where the pointer is ten times a second,
+With **Auto-hide** on, the dock claims nothing: no app bar and no work area of its own, and its
+window is just the shelf, topmost. The taskbar is still hidden as above, unless **Keep Windows'
+taskbar** is on too, when it's left untouched and the shelf sits above it (`keeps_taskbar` in
+`settings.rs`; settings from before the two were split keep the taskbar, as auto-hide did then). A thread looks where the pointer is ten times a second,
 only in this mode, and the dock slides in after the pointer has been at the edge for a moment
 (the corners are Mitre's, so they don't count) and away once it's left the dock.
 
@@ -141,7 +143,7 @@ python -I tools\preview\serve.py
 ```
 
 Then open <http://127.0.0.1:5290/tools/preview/>, a made-up desktop with the dock along its
-bottom, with `?mode=dark`, `?palette=nord`, `?edge=left`, `?size=large`, `?float=1`, `?glass=1`
+bottom, with `?mode=dark`, `?palette=nord`, `?edge=left`, `?size=large`, `?float=1` (auto-hide above the taskbar; add `&taskbar=0` without it), `?glass=1`
 or `?fanlight=0`; the top of `mock.js` lists them all. What the dock asks for (a menu, a click on
 an icon) shows in the top right. <http://127.0.0.1:5290/ui/settings.html> is the settings window,
 with `?mullion=1` or `?look=1` too. The apps and icons are made up, so the pictures never show your
