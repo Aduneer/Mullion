@@ -1,6 +1,6 @@
 [package]
 name = "mitre"
-version = "1.0.0"
+version = "1.0.1"
 description = "Hot corners: an action for each corner of each screen"
 license = "MIT"
 edition = "2021"
