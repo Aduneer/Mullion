@@ -30,10 +30,11 @@ while it's running, end it first with `taskkill /IM sash.exe /F`, or run `sash.e
 
 > [!NOTE]
 > With Smart App Control on, `cargo build --release` may fail with *os error 4551*: Windows won't
-> run one of the helper programs Cargo compiles during the build. The `cargo run` debug build
-> above works. Please don't turn Smart App Control off to get around this. On most versions of
-> Windows it can only be turned back on by reinstalling. Release builds are made by GitHub
-> Actions instead (see [Making a release](#making-a-release)).
+> run one of the helper programs Cargo compiles during the build. The `cargo run` debug build above
+> works. You can turn Smart App Control off while you build and back on afterwards, but only on
+> Windows 11 24H2 or later, fully updated; on earlier versions it can't be turned back on without
+> resetting or reinstalling Windows. Release builds are made by GitHub Actions instead (see [Making
+> a release](#making-a-release)).
 
 ## How it works
 

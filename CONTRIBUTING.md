@@ -120,9 +120,10 @@ the one in `ui-common/`, build, and commit the copies with it; CI fails if a cop
 > [!NOTE]
 > With Smart App Control on, a fresh build can fail with *os error 4551* or "can't find crate":
 > Windows won't run a helper program Cargo just compiled, or load a macro library. Building again
-> usually gets past it (for a macro library, `cargo clean -p <crate>` first). Please don't turn
-> Smart App Control off: on most versions of Windows it can only be turned back on by
-> reinstalling. Release builds are made by GitHub Actions instead.
+> usually gets past it (for a macro library, `cargo clean -p <crate>` first). You can turn Smart App
+> Control off while you build and back on afterwards, but only on Windows 11 24H2 or later, fully
+> updated; on earlier versions it can't be turned back on without resetting or reinstalling Windows.
+> Release builds are made by GitHub Actions instead.
 
 ## Making a release
 

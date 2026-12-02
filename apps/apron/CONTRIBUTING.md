@@ -37,9 +37,10 @@ with `taskkill /F`, the guard puts the taskbar back a moment later; if that's go
 > [!NOTE]
 > With Smart App Control on, a build may fail with *os error 4551*: Windows won't run one of the
 > programs Cargo just compiled. `cargo clean -p <the crate it names>` and building again usually
-> gets past it. Please don't turn Smart App Control off to get around this. On most versions of
-> Windows it can only be turned back on by reinstalling. Release builds are made by GitHub Actions
-> instead (see [Making a release](#making-a-release)).
+> gets past it. You can turn Smart App Control off while you build and back on afterwards, but only
+> on Windows 11 24H2 or later, fully updated; on earlier versions it can't be turned back on without
+> resetting or reinstalling Windows. Release builds are made by GitHub Actions instead (see [Making
+> a release](#making-a-release)).
 
 ## How it works
 

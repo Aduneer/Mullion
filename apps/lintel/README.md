@@ -128,8 +128,12 @@ into a folder of its own (not straight into Downloads) and run `lintel.exe`.
 >   Microsoft's cloud service judges them safe, and it has no "run anyway". It judges each file
 >   on its own, so if it blocks the portable zip, try the installer. If it blocks that too, you
 >   can [build Lintel yourself](CONTRIBUTING.md#building-from-source) until it's signed.
->   Please don't turn Smart App Control off for Lintel: on most versions of Windows it can only
->   be turned back on by reinstalling Windows.
+>
+>   Turning Smart App Control off lets Lintel run, but then Windows stops checking every unsigned
+>   program, not just this one, and SmartScreen still asks as above. On Windows 11 24H2 or later,
+>   fully updated, you can turn it back on in Windows Security → App & browser control → Smart App
+>   Control. On earlier versions, turning it off is for good unless you reset or reinstall Windows,
+>   so check yours first (Settings → System → About). Windows 10 doesn't have Smart App Control.
 >
 > Each release lists the SHA-256 of its files in `SHA256SUMS.txt`, so you can check a download
 > with `Get-FileHash`.
