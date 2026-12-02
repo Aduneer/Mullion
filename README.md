@@ -12,6 +12,11 @@
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%C2%B7%2011-1c1b19)
 ![Built with Rust and Tauri 2](https://img.shields.io/badge/Rust-Tauri%202-9085e9?logo=rust)
 
+
+https://github.com/user-attachments/assets/ee1a4fb6-065a-44a5-9f28-abf04ddd0841
+
+
+
 [The apps](#the-apps) · [Install](#install) · [One icon for all of them](#one-icon-for-all-of-them) · [Contributing](#contributing)
 
 </div>
