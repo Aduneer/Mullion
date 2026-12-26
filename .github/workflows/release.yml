@@ -1,6 +1,7 @@
 # Builds every app's own installer and portable zip, and Mullion's installer and portable zip
 # (Mullion.exe and the apps in one folder), on GitHub's Windows machines; tries each one out; and
-# drafts a release with them all.
+# drafts a release with them all. Each app is built on a machine of its own, all at once, and
+# Mullion's installer is put together from what they made.
 #
 # The suite has one version. To release: set `version` in every app's src-tauri/Cargo.toml, then
 # push a signed tag with that version:
@@ -25,12 +26,12 @@ permissions:
   contents: read
 
 jobs:
-  windows:
+  # Every app in apps/, and the version they share.
+  plan:
     runs-on: windows-latest
-    permissions:
-      contents: write # to create the draft release
-    env:
-      RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      apps: ${{ steps.plan.outputs.apps }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,63 +40,70 @@ jobs:
       # A tag must match every app's version; run by hand, the first app's version stands in for
       # it, and the rest must match that.
       - name: Check every app has the tag's version
+        id: plan
         shell: pwsh
         run: |
-          $tag = if ($env:RELEASE -eq "true") { $env:GITHUB_REF_NAME } else { $null }
+          $tag = if ($env:GITHUB_REF -like "refs/tags/v*") { $env:GITHUB_REF_NAME } else { $null }
           foreach ($toml in Get-ChildItem apps/*/src-tauri/Cargo.toml) {
             $version = (Select-String -Path $toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches.Groups[1].Value
             if (-not $tag) { $tag = "v$version" }
             if ("v$version" -ne $tag) { throw "Version $version in $toml doesn't match $tag" }
           }
-          "TAG=$tag" >> $env:GITHUB_ENV
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "apps=$(ConvertTo-Json @(Get-ChildItem apps -Directory | ForEach-Object Name) -Compress)" >> $env:GITHUB_OUTPUT
+
+  app:
+    needs: plan
+    name: ${{ matrix.app }}
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        app: ${{ fromJson(needs.plan.outputs.apps) }}
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-
-      # Release builds plus each app's NSIS installer. Mullion.exe has no installer of its own
+      # A release build plus the app's NSIS installer. Mullion.exe has no installer of its own
       # (its tauri.conf.json turns bundling off): it comes in Mullion's, below. Code signing would
-      # go here once there's a certificate. The apps share target/, so each build reuses what the
-      # last one compiled.
+      # go here once there's a certificate.
       - name: Build
         shell: pwsh
         run: |
-          foreach ($app in Get-ChildItem apps -Directory) {
-            Push-Location "$($app.FullName)/src-tauri"
-            npx --yes @tauri-apps/cli@2.12.3 build
-            if ($LASTEXITCODE) { throw "$($app.Name) didn't build" }
-            Pop-Location
-          }
+          Push-Location "apps/$env:APP/src-tauri"
+          npx --yes @tauri-apps/cli@2.12.3 build
+          if ($LASTEXITCODE) { throw "$env:APP didn't build" }
 
+      # out/bin has the exes, for Mullion's installer; out/dist has what the release offers.
       - name: Package
         shell: pwsh
         run: |
           $v = $env:TAG.TrimStart("v")
-          New-Item -ItemType Directory dist | Out-Null
-          foreach ($app in Get-ChildItem apps -Directory) {
-            $conf = Get-Content "$($app.FullName)/src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
-            if (-not $conf.bundle.active) { continue }
+          New-Item -ItemType Directory out/bin, out/dist | Out-Null
+          # Apron's and Lintel's guards (<app>-guard.exe), which give the taskbar back if they stop,
+          # go with them.
+          $files = @("target/release/$env:APP.exe") + @(Get-ChildItem "target/release/$env:APP-guard.exe" -ErrorAction SilentlyContinue | ForEach-Object FullName)
+          Copy-Item $files out/bin
+          $conf = Get-Content "apps/$env:APP/src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
+          if ($conf.bundle.active) {
             $name = $conf.productName
             $setup = Get-ChildItem "target/release/bundle/nsis/$name*-setup.exe"
             if (@($setup).Count -ne 1) { throw "Expected one installer for $name, found $(@($setup).Count)" }
-            Copy-Item $setup.FullName "dist/$name-$v-setup.exe"
-            # Apron's and Lintel's guards (<app>-guard.exe), which give the taskbar back if they stop,
-            # go with them.
-            $files = @("target/release/$($app.Name).exe") + @(Get-ChildItem "target/release/$($app.Name)-guard.exe" -ErrorAction SilentlyContinue | ForEach-Object FullName)
-            Compress-Archive $files "dist/$name-$v-portable.zip"
+            Copy-Item $setup.FullName "out/dist/$name-$v-setup.exe"
+            Compress-Archive $files "out/dist/$name-$v-portable.zip"
           }
-          # Mullion's portable zip: Mullion.exe and every app side by side, as its installer lays
-          # them out, so Mullion finds them.
-          $exes = Get-ChildItem apps -Directory | ForEach-Object { "target/release/$($_.Name).exe" }
-          $exes += Get-ChildItem target/release/*-guard.exe | ForEach-Object FullName
-          Compress-Archive $exes "dist/Mullion-$v-portable.zip"
 
-      # Smart App Control can stop release builds on our own PCs, so try each installer here on a
+      # Smart App Control can stop release builds on our own PCs, so try the installer here on a
       # clean Windows: install silently, check the app starts and keeps running, then uninstall.
-      - name: Try each app's installer
+      - name: Try its installer
         shell: pwsh
         run: |
-          foreach ($setup in Get-ChildItem dist/*-setup.exe) {
+          foreach ($setup in Get-ChildItem out/dist/*-setup.exe) {
             $name = $setup.Name -replace '-[^-]+-setup\.exe$'
             Start-Process $setup.FullName -ArgumentList "/S" -Wait
             $entry = Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall |
@@ -135,15 +143,65 @@ jobs:
             Write-Host "$name installed to $(Split-Path $exe), ran for 15 s, uninstalled."
           }
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-${{ matrix.app }}
+          path: out/
+          retention-days: 1
+
+      # The NSIS that Tauri's build downloaded, for Mullion's installer.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.app == 'apron'
+        with:
+          name: nsis
+          path: ~/AppData/Local/tauri/NSIS/
+          retention-days: 1
+
+  mullion:
+    needs: [plan, app]
+    name: Mullion's installer
+    runs-on: windows-latest
+    permissions:
+      contents: write # to create the draft release
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+      RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: app-*
+          path: built
+          merge-multiple: true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nsis
+          path: nsis
+
+      # Mullion's portable zip: Mullion.exe and every app side by side, as its installer lays
+      # them out, so Mullion finds them.
+      - name: Package
+        shell: pwsh
+        run: |
+          foreach ($app in Get-ChildItem apps -Directory) {
+            if (-not (Test-Path "built/bin/$($app.Name).exe")) { throw "No $($app.Name).exe from its build" }
+          }
+          Move-Item built/dist dist
+          Compress-Archive (Get-ChildItem built/bin/*.exe).FullName "dist/Mullion-$($env:TAG.TrimStart("v"))-portable.zip"
+
       # Mullion's installer (installer/mullion.nsi), built with the NSIS that Tauri's build
       # downloaded.
       - name: Build Mullion's installer
         shell: pwsh
         run: |
           $v = $env:TAG.TrimStart("v")
-          $makensis = Get-ChildItem "$env:LOCALAPPDATA/tauri/NSIS" -Recurse -Filter makensis.exe | Select-Object -First 1
-          if (-not $makensis) { throw "No makensis.exe from Tauri's build in $env:LOCALAPPDATA\tauri\NSIS" }
-          & $makensis.FullName "/DVERSION=$v" "/DBIN=$(Resolve-Path target/release)" "/DOUTFILE=$(Join-Path (Resolve-Path dist) "Mullion-$v-setup.exe")" installer/mullion.nsi
+          $makensis = Get-ChildItem nsis -Recurse -Filter makensis.exe | Select-Object -First 1
+          if (-not $makensis) { throw "No makensis.exe from Tauri's build" }
+          & $makensis.FullName "/DVERSION=$v" "/DBIN=$(Resolve-Path built/bin)" "/DOUTFILE=$(Join-Path (Resolve-Path dist) "Mullion-$v-setup.exe")" installer/mullion.nsi
           if ($LASTEXITCODE) { throw "makensis failed" }
 
       # Install everything silently, check Mullion starts every app from its folder and quits them
