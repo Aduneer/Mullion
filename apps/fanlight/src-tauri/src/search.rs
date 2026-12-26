@@ -101,7 +101,8 @@ pub fn search(text: &str, src: &Sources) -> Results {
     if text.is_empty() && only.is_none() {
         return Results::default();
     }
-    let lower = text.to_lowercase();
+    // ASCII only, so it's as long as the text and a place in one is the same place in the other.
+    let lower = text.to_ascii_lowercase();
     // The clipboard on its own: "cb", "clipboard", or "cb " and words to look for in it.
     if src.settings.clipboard && only.is_none() {
         if let Some(rest) = clipboard_mode(&lower) {
@@ -292,7 +293,7 @@ fn ago(secs: u64) -> String {
 
 /// A folder as people read it: the home folder as "~".
 pub fn tidy(path: &str, home: &str) -> String {
-    if !home.is_empty() && path.len() >= home.len() && path[..home.len()].eq_ignore_ascii_case(home) {
+    if !home.is_empty() && path.get(..home.len()).is_some_and(|p| p.eq_ignore_ascii_case(home)) {
         format!("~{}", &path[home.len()..])
     } else {
         path.to_string()
@@ -420,6 +421,9 @@ mod tests {
         let r = search("cb tracking", &sources(&settings, &[], &files, &clips, &history));
         assert_eq!(r.sections[0].hits.len(), 1);
         assert_eq!(r.sections[0].hits[0].subtitle, "Copied from Outlook 16 min ago");
+        // Letters that are longer in lower case.
+        let r = search("CB İİİİ", &sources(&settings, &[], &files, &clips, &history));
+        assert_eq!((r.sections[0].title, r.sections[0].hits.len()), ("Clipboard", 0));
         // In an ordinary search too, once there's enough typed.
         let r = search("tracking", &sources(&settings, &[], &files, &clips, &history));
         assert!(r.sections.iter().any(|s| s.title == "Clipboard") || r.top.is_some_and(|t| t.kind == "clip"));
@@ -474,6 +478,9 @@ mod tests {
     fn paths_and_words() {
         assert_eq!(tidy(r"C:\Users\me\Documents", r"C:\Users\me"), r"~\Documents");
         assert_eq!(tidy(r"D:\Work", r"C:\Users\me"), r"D:\Work");
+        // The home folder's length can fall inside a letter of another path.
+        assert_eq!(tidy(r"D:\Документы\Работа", r"C:\Users\me"), r"D:\Документы\Работа");
+        assert_eq!(tidy(r"D:\Документы\Работа", r"C:\Users\you"), r"D:\Документы\Работа");
         assert_eq!(encode("c++ & rust?"), "c%2B%2B+%26+rust%3F");
         assert_eq!(encode("café"), "caf%C3%A9");
         assert_eq!(preview("  a\n\n b  c ", 10), "a b c");

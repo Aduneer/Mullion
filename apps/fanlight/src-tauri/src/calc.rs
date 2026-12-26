@@ -351,7 +351,8 @@ fn from_kelvin(k: f64, u: &Unit) -> f64 {
 
 /// "10 km in mi", "72f to c", "3.5 GB = MB", "(2+3) ft as m".
 fn convert(text: &str, comma_decimal: bool) -> Option<Answer> {
-    let lower = text.to_lowercase();
+    // ASCII only, as the separators are: a place in it is then the same place in the text.
+    let lower = text.to_ascii_lowercase();
     let (from, to) = [" to ", " into ", " as ", " -> ", "=", " in "]
         .iter()
         .find_map(|sep| lower.rfind(sep).map(|i| (text[..i].trim(), text[i + sep.len()..].trim())))?;
@@ -456,6 +457,10 @@ mod tests {
         assert_eq!(c("10 km in kg"), None);
         assert_eq!(c("10 parsecs in m"), None);
         assert_eq!(c("settings in windows"), None);
+        // Letters that are longer in lower case.
+        assert_eq!(c("İstanbul to şile"), None);
+        assert_eq!(c("5 İ in şş"), None);
+        assert_eq!(c("10 KM IN MI").as_deref(), Some("6.213711922"));
     }
 
     #[test]
