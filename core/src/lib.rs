@@ -2,7 +2,7 @@
 //! bindings, the settings files, shell icons, the Alt+Tab window list and DWM's live thumbnails of
 //! those windows, the running apps (Lintel's and Apron's), global shortcuts, the power commands,
 //! the bits of look every window has, the wallpaper behind a glass bar, the notification area's
-//! icons as Apron passes them to Lintel, and how the apps and Mullion.exe find and talk to each
+//! icons as Apron passes them to Lintel, hiding the taskbar and putting it back, and how the apps and Mullion.exe find and talk to each
 //! other.
 //! Windows only, as the apps are.
 //!
@@ -25,6 +25,7 @@ pub mod pdh;
 pub mod power;
 pub mod settings;
 pub mod suite;
+pub mod taskbar;
 pub mod thumbs;
 pub mod tray;
 pub mod wallpaper;

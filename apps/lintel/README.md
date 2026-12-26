@@ -119,7 +119,9 @@ Lintel runs on Windows 10 and 11.
    logo menu, moves it.
 
 Prefer not to install anything? Download **Lintel-*version*-portable.zip** instead, unzip it
-into a folder of its own (not straight into Downloads) and run `lintel.exe`.
+into a folder of its own (not straight into Downloads) and run `lintel.exe`. Keep
+`lintel-guard.exe` beside it: it's what puts the taskbar back if Lintel was hiding it and stops
+unexpectedly.
 
 > [!IMPORTANT]
 > Lintel isn't code-signed yet, so Windows doesn't know who made it:
@@ -204,8 +206,10 @@ while yours is anywhere else.
 
 **Will my taskbar come back?**
 Yes: when you untick the setting or quit Lintel, the taskbar goes back to how it was. If Lintel
-crashes instead, it stays hidden until Lintel next starts, which puts it back (unless the
-setting is still on). Hover over the bottom of the screen to bring it up meanwhile.
+stops some other way (it crashes, or Task Manager ends it), a small helper that waits beside it,
+`lintel-guard.exe`, puts the taskbar back; failing that, the next time Lintel starts, it does
+(unless the setting is still on). With Apron hiding the taskbar too, it comes back when both have
+stopped.
 
 **Why does the network item say "Wi-Fi" but not how strong it is?**
 Windows only tells apps the Wi-Fi signal strength when they have location permission. Without

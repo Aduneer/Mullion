@@ -119,6 +119,12 @@ struct Hello {
 }
 
 fn main() {
+    // lintel-guard.exe, after a Lintel that hid the taskbar ended without putting it back, or an
+    // uninstaller making sure.
+    if std::env::args().any(|a| a == taskbar::RESTORE) {
+        taskbar::restore_if_left();
+        return;
+    }
     tauri::Builder::default()
         // Starting it again does nothing: the bar is already there. Mullion starts it again to
         // ask something of it (`mullion_core::suite`).

@@ -1,9 +1,11 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Lintel",
+  "mainBinaryName": "lintel",
   "identifier": "com.aduneer.lintel",
   "build": {
-    "frontendDist": "../ui"
+    "frontendDist": "../ui",
+    "beforeBundleCommand": "cargo build --release -p lintel --bin lintel-guard"
   },
   "app": {
     "withGlobalTauri": true,

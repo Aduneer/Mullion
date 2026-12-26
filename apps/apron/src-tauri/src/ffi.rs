@@ -172,30 +172,12 @@ pub const ABM_NEW: u32 = 0x00;
 pub const ABM_REMOVE: u32 = 0x01;
 pub const ABM_QUERYPOS: u32 = 0x02;
 pub const ABM_SETPOS: u32 = 0x03;
-pub const ABM_GETSTATE: u32 = 0x04;
 pub const ABM_ACTIVATE: u32 = 0x06;
 pub const ABM_WINDOWPOSCHANGED: u32 = 0x09;
-pub const ABM_SETSTATE: u32 = 0x0a;
 pub const ABE_LEFT: u32 = 0;
 pub const ABE_RIGHT: u32 = 2;
 pub const ABE_BOTTOM: u32 = 3;
 pub const ABN_POSCHANGED: usize = 0x01;
-pub const ABS_AUTOHIDE: isize = 0x01;
-
-#[repr(C)]
-pub struct APPBARDATA {
-    pub cbSize: u32,
-    pub hWnd: isize,
-    pub uCallbackMessage: u32,
-    pub uEdge: u32,
-    pub rc: RECT,
-    pub lParam: isize,
-}
-
-#[link(name = "shell32", kind = "raw-dylib")]
-extern "system" {
-    pub fn SHAppBarMessage(msg: u32, data: *mut APPBARDATA) -> usize;
-}
 
 // --- registry --------------------------------------------------------------------
 

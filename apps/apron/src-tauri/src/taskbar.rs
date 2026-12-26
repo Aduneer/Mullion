@@ -3,8 +3,8 @@
 //! can, so it neither shows nor pops up when the pointer touches the edge. Explorer shows them
 //! again now and then by itself, so each beat of the host hides any that are showing.
 //!
-//! Getting it back is what matters most. How it was is kept in a file beside the settings until
-//! it's put back: on quit; by `apron-guard.exe`, which waits for Apron to end and runs
+//! Getting it back is what matters most (`mullion_core::taskbar`, which Lintel uses too). How it was
+//! is kept in a file beside the settings until it's put back: on quit; by `apron-guard.exe`, which waits for Apron to end and runs
 //! `apron.exe --restore-taskbar` if it ended without doing it (a crash, or ended from Task Manager);
 //! and by the next start, which finds the file. Signing out or restarting Windows brings the
 //! taskbar back too, since hiding it isn't saved anywhere; only the auto-hide is, and the file
@@ -14,22 +14,15 @@
 //! the screen windows maximize into), so Apron keeps it out itself (`keep_work_area`).
 
 use crate::ffi::*;
-use std::path::PathBuf;
+use mullion_core::taskbar;
+pub use mullion_core::taskbar::RESTORE;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
-/// What `apron-guard.exe` and the uninstallers pass to have the taskbar put back.
-pub const RESTORE: &str = "--restore-taskbar";
-
 static HIDING: AtomicBool = AtomicBool::new(false);
-static GUARDED: AtomicBool = AtomicBool::new(false);
 /// Each screen's work area (by the screen's rectangle) before Apron moved it in, and where Apron
 /// moved it to.
 static WORK: Mutex<Vec<(RECT, RECT, RECT)>> = Mutex::new(Vec::new());
-
-fn saved() -> PathBuf {
-    crate::settings::dir().join("taskbar-state")
-}
 
 /// Whether Apron is hiding the taskbar now.
 pub fn hiding() -> bool {
@@ -44,41 +37,13 @@ fn taskbars() -> Vec<isize> {
     all
 }
 
-fn data(state: isize) -> APPBARDATA {
-    APPBARDATA {
-        cbSize: std::mem::size_of::<APPBARDATA>() as u32,
-        hWnd: crate::host::explorer_tray(),
-        uCallbackMessage: 0,
-        uEdge: 0,
-        rc: RECT::default(),
-        lParam: state,
-    }
-}
-
-fn state() -> isize {
-    unsafe { SHAppBarMessage(ABM_GETSTATE, &mut data(0)) as isize }
-}
-
-fn set_state(state: isize) {
-    unsafe { SHAppBarMessage(ABM_SETSTATE, &mut data(state)) };
-}
-
 /// Hide the taskbars, noting first how they were, and have the guard watch.
 pub fn hide() {
-    let now = state();
-    // Only the first time: after that, what's on screen is our doing.
-    if !saved().exists() {
-        let _ = std::fs::create_dir_all(crate::settings::dir());
-        if std::fs::write(saved(), now.to_string()).is_err() {
-            return; // without a note of how it was, it couldn't be put back
-        }
-    }
-    if now & ABS_AUTOHIDE == 0 {
-        set_state(now | ABS_AUTOHIDE);
+    if !taskbar::hide("Apron", crate::host::explorer_tray()) {
+        return;
     }
     HIDING.store(true, Ordering::Relaxed);
     rehide();
-    guard();
 }
 
 /// Hide any taskbar Explorer has shown again. Quick: it never waits on Explorer, so the host's
@@ -94,14 +59,11 @@ pub fn rehide() {
     }
 }
 
-/// Auto-hide set back by hand (or by Lintel, putting back what it found): set it again. Once a
-/// second, off the host's thread, since this one waits on Explorer.
+/// Auto-hide set back by hand: set it again. Once a second, off the host's thread, since this one
+/// waits on Explorer.
 pub fn keep_autohide() {
     if hiding() {
-        let now = state();
-        if now & ABS_AUTOHIDE == 0 {
-            set_state(now | ABS_AUTOHIDE);
-        }
+        taskbar::keep_hidden(crate::host::explorer_tray());
     }
 }
 
@@ -109,7 +71,7 @@ pub fn keep_autohide() {
 /// that hid it ended without doing so, as the state file it leaves says. Otherwise leave it be:
 /// Lintel may be hiding it. (The uninstallers quit Apron first.)
 pub fn restore_if_left() {
-    if saved().is_file() {
+    if taskbar::left_hidden("Apron") {
         restore();
     }
 }
@@ -118,31 +80,10 @@ pub fn restore_if_left() {
 pub fn restore() {
     HIDING.store(false, Ordering::Relaxed);
     give_back_work_area();
-    if let Ok(text) = std::fs::read_to_string(saved()) {
-        if let Ok(was) = text.trim().parse::<isize>() {
-            set_state(was);
-        }
-        let _ = std::fs::remove_file(saved());
-    }
+    taskbar::restore("Apron", crate::host::explorer_tray());
     for t in taskbars() {
         unsafe { ShowWindowAsync(t, SW_SHOWNA) };
     }
-}
-
-/// Start `apron-guard.exe` beside this exe, once, to put the taskbar back if Apron ends without
-/// doing it. It's left alone if it's missing (a build without it): the next start still does.
-fn guard() {
-    if GUARDED.swap(true, Ordering::Relaxed) {
-        return;
-    }
-    let Ok(me) = std::env::current_exe() else { return };
-    let guard = me.with_file_name("apron-guard.exe");
-    if !guard.is_file() {
-        return;
-    }
-    use std::os::windows::process::CommandExt;
-    // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: no console, and not ended with Apron's.
-    let _ = std::process::Command::new(guard).arg(std::process::id().to_string()).arg(&me).creation_flags(0x0000_0008 | 0x0000_0200).spawn();
 }
 
 /// Keep `dock` (a dock's strip) out of its screen's work area, so maximized windows stop at the

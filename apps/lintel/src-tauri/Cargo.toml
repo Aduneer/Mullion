@@ -4,6 +4,17 @@ version = "1.1.0"
 description = "A macOS-style menu bar for Windows"
 license = "MIT"
 edition = "2021"
+default-run = "lintel"
+
+[[bin]]
+name = "lintel"
+path = "src/main.rs"
+
+# Puts the taskbar back if Lintel ends without doing it (a crash, or ended from Task Manager). Its
+# own name, so ending every lintel.exe doesn't end it too.
+[[bin]]
+name = "lintel-guard"
+path = "src/guard.rs"
 
 [build-dependencies]
 tauri-build = { workspace = true, features = [] }

@@ -53,6 +53,8 @@ src/power.rs          lock, sleep, sign out, restart and shut down
 src/look.rs           following the theme, Windows 11's rounded corners, the WebView2 flags
 src/suite.rs          the apps Mullion has, finding each one's exe, and the flags Mullion.exe
                       starts them with
+src/taskbar.rs        setting Windows' taskbar to auto-hide and putting it back, whichever of Lintel
+                      and Apron hid it, and what their guards do
 src/pdh.rs            Windows performance counters (the `pdh` feature)
 src/media.rs          what's playing, from Windows' media controls (the `media` feature)
 src/audio.rs          output and per-app volume via Core Audio (the `audio` feature)

@@ -79,7 +79,8 @@ jobs:
             $setup = Get-ChildItem "target/release/bundle/nsis/$name*-setup.exe"
             if (@($setup).Count -ne 1) { throw "Expected one installer for $name, found $(@($setup).Count)" }
             Copy-Item $setup.FullName "dist/$name-$v-setup.exe"
-            # Apron's guard (apron-guard.exe), which gives the taskbar back if Apron stops, goes with it.
+            # Apron's and Lintel's guards (<app>-guard.exe), which give the taskbar back if they stop,
+            # go with them.
             $files = @("target/release/$($app.Name).exe") + @(Get-ChildItem "target/release/$($app.Name)-guard.exe" -ErrorAction SilentlyContinue | ForEach-Object FullName)
             Compress-Archive $files "dist/$name-$v-portable.zip"
           }
@@ -103,23 +104,31 @@ jobs:
             $uninstaller = [regex]::Match($entry.UninstallString, '^"?([^"]+\.exe)').Groups[1].Value
             $exe = Join-Path (Split-Path $uninstaller) "$($name.ToLower()).exe"
             if (-not (Test-Path $exe)) { throw "No $($name.ToLower()).exe at $exe" }
+            # Apron hides the taskbar, and so does Lintel when its setting says so.
+            $guarded = $name -in "Apron", "Lintel"
+            if ($name -eq "Lintel") {
+              New-Item -ItemType Directory -Force "$env:APPDATA/Lintel" | Out-Null
+              Set-Content "$env:APPDATA/Lintel/settings.json" '{"hide_taskbar": true}'
+            }
             $app = Start-Process $exe -PassThru
             Start-Sleep -Seconds 15
             if ($app.HasExited) { throw "$name quit straight after starting (exit code $($app.ExitCode))" }
-            # Apron hides the taskbar, noting how it was in taskbar-state, and starts its guard. Ended
-            # as Task Manager would, without putting the taskbar back, the guard has to.
-            $hid = "$env:APPDATA/Apron/taskbar-state"
-            if ($name -eq "Apron") {
-              if (-not (Test-Path (Join-Path (Split-Path $exe) "apron-guard.exe"))) { throw "No apron-guard.exe beside $exe" }
-              if (-not (Test-Path $hid)) { throw "Apron didn't hide the taskbar" }
-              if (-not (Get-Process apron-guard -ErrorAction SilentlyContinue)) { throw "Apron didn't start apron-guard.exe" }
+            # They note how it was in taskbar-state, and start their guard. Ended as Task Manager
+            # would, without putting the taskbar back, the guard has to.
+            $hid = "$env:APPDATA/$name/taskbar-state"
+            $guard = "$($name.ToLower())-guard"
+            if ($guarded) {
+              if (-not (Test-Path (Join-Path (Split-Path $exe) "$guard.exe"))) { throw "No $guard.exe beside $exe" }
+              if (-not (Test-Path $hid)) { throw "$name didn't hide the taskbar" }
+              if (-not (Get-Process $guard -ErrorAction SilentlyContinue)) { throw "$name didn't start $guard.exe" }
             }
             Stop-Process -Id $app.Id -Force
-            if ($name -eq "Apron") {
+            if ($guarded) {
               for ($i = 0; $i -lt 15 -and (Test-Path $hid); $i++) { Start-Sleep -Seconds 1 }
-              if (Test-Path $hid) { throw "apron-guard.exe didn't put the taskbar back after Apron was ended" }
-              Write-Host "Apron ended without putting the taskbar back; its guard did."
+              if (Test-Path $hid) { throw "$guard.exe didn't put the taskbar back after $name was ended" }
+              Write-Host "$name ended without putting the taskbar back; its guard did."
             }
+            if ($name -eq "Lintel") { Remove-Item "$env:APPDATA/Lintel/settings.json" }
             Start-Process $uninstaller -ArgumentList "/S" -Wait
             for ($i = 0; $i -lt 30 -and (Test-Path $exe); $i++) { Start-Sleep -Seconds 1 }
             if (Test-Path $exe) { throw "The uninstaller left $exe behind" }
@@ -218,7 +227,7 @@ jobs:
           if (Test-Path "$dir/apron.exe") { throw "0.5.0 shouldn't have Apron" }
           (Start-Process (Get-ChildItem dist/Mullion-*-setup.exe).FullName -ArgumentList "/S", "/update" -PassThru).WaitForExit()
           Start-Sleep -Seconds 15
-          foreach ($f in "apron.exe", "apron-guard.exe") { if (-not (Test-Path "$dir/$f")) { throw "The update didn't bring $f" } }
+          foreach ($f in "apron.exe", "apron-guard.exe", "lintel-guard.exe") { if (-not (Test-Path "$dir/$f")) { throw "The update didn't bring $f" } }
           if (-not (Get-Process mullion -ErrorAction SilentlyContinue)) { throw "Mullion didn't start again after the update" }
           if (Get-Process apron -ErrorAction SilentlyContinue) { throw "Mullion started Apron, new in the update, without being asked" }
           if (Test-Path (Join-Path $settings "new-apps.txt")) { throw "Mullion didn't take in new-apps.txt" }

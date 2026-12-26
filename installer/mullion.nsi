@@ -101,6 +101,10 @@ SectionEnd
       ; Gives the taskbar back if Apron stops without doing it itself.
       File "${BIN}\apron-guard.exe"
     !endif
+    !if "${EXE}" == "lintel"
+      ; The same, for a Lintel that's hiding it.
+      File "${BIN}\lintel-guard.exe"
+    !endif
     ; Mullion starts it now; a sign-in entry of its own would start it twice.
     DeleteRegValue HKCU "${RUN}" "${NAME}"
     DeleteRegValue HKCU "${APPROVED}" "${NAME}"
@@ -143,6 +147,7 @@ Section "-Tidy"
   ${EndIf}
   ${IfNot} ${SectionIsSelected} ${SecLintel}
     Delete "$INSTDIR\lintel.exe"
+    Delete "$INSTDIR\lintel-guard.exe"
   ${EndIf}
   ${IfNot} ${SectionIsSelected} ${SecFanlight}
     Delete "$INSTDIR\fanlight.exe"
@@ -278,13 +283,18 @@ FunctionEnd
 Section "un.Mullion and its apps" SecUnMullion
   SectionIn RO
   !insertmacro QuitMullion
-  ; Apron gives the taskbar back as it quits; this makes sure, should it have stopped some other way.
+  ; Apron and Lintel give the taskbar back as they quit; this makes sure, should one have stopped
+  ; some other way.
   ${If} ${FileExists} "$INSTDIR\apron.exe"
     ExecWait '"$INSTDIR\apron.exe" --restore-taskbar'
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\lintel.exe"
+    ExecWait '"$INSTDIR\lintel.exe" --restore-taskbar'
   ${EndIf}
   !insertmacro DeleteWhenFree "$INSTDIR\mullion.exe"
   !insertmacro DeleteWhenFree "$INSTDIR\oriel.exe"
   !insertmacro DeleteWhenFree "$INSTDIR\lintel.exe"
+  !insertmacro DeleteWhenFree "$INSTDIR\lintel-guard.exe"
   !insertmacro DeleteWhenFree "$INSTDIR\fanlight.exe"
   !insertmacro DeleteWhenFree "$INSTDIR\bay.exe"
   !insertmacro DeleteWhenFree "$INSTDIR\sash.exe"

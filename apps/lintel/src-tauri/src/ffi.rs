@@ -22,21 +22,6 @@ pub const ABE_BOTTOM: u32 = 3;
 pub const ABN_POSCHANGED: usize = 0x01;
 pub const ABN_FULLSCREENAPP: usize = 0x02;
 
-#[repr(C)]
-pub struct APPBARDATA {
-    pub cbSize: u32,
-    pub hWnd: isize,
-    pub uCallbackMessage: u32,
-    pub uEdge: u32,
-    pub rc: RECT,
-    pub lParam: isize,
-}
-
-#[link(name = "shell32", kind = "raw-dylib")]
-extern "system" {
-    pub fn SHAppBarMessage(msg: u32, data: *mut APPBARDATA) -> usize;
-}
-
 // --- windows -------------------------------------------------------------------
 
 pub const SW_HIDE: i32 = 0;

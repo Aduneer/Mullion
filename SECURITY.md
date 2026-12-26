@@ -61,5 +61,5 @@ ew-apps.txt`, which Mullion reads and deletes when it starts.
 one Start menu entry, one entry in Installed apps and, if you leave it ticked, one sign-in entry.
 If an app you tick is also installed on its own, it asks before running that copy's uninstaller.
 Its uninstaller removes all of that, and the apps' settings only if you tick that box and the app
-isn't still installed on its own. Before it removes Apron, it runs `apron.exe --restore-taskbar`,
-which shows Windows' taskbar again if an Apron that hid it didn't get to.
+isn't still installed on its own. Before it removes Apron and Lintel, it runs each with
+`--restore-taskbar`, which shows Windows' taskbar again if one that hid it didn't get to.

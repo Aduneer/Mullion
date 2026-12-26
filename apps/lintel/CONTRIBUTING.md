@@ -23,7 +23,9 @@ cargo run
 ```
 
 The first build takes a few minutes. The app ends up in `target\debug\lintel.exe` at the top of
-the repo, and **Start Lintel when I sign in** works with that copy too.
+the repo, and **Start Lintel when I sign in** works with that copy too. `cargo build` also makes
+`lintel-guard.exe` beside it, which puts the taskbar back if a Lintel that hid it stops without
+doing it.
 
 Lintel stops its own window from closing (only **Quit Lintel** ends it), so to replace the exe
 while it's running, end it first with `taskkill /IM lintel.exe /F`. Windows takes the bar's
@@ -49,6 +51,7 @@ src-tauri/            the app: Rust, on Tauri 2 and the system WebView2
   src/brightness.rs   screen brightness: the power plan for a laptop's own, DDC/CI for monitors
   src/wallpaper.rs    the wallpaper behind each bar, for the glass look
   src/taskbar.rs      auto-hiding Windows' taskbar while Lintel runs, and putting it back
+  src/guard.rs        lintel-guard.exe: waits for Lintel to end, and puts the taskbar back if it must
   src/settings.rs     the settings file
   src/ffi.rs          the Win32 functions only Lintel uses (the rest are the core's)
   windows/            extra steps for the installer
@@ -132,11 +135,12 @@ powershell -ExecutionPolicy RemoteSigned -File tools\preview\shots.ps1
 Lintel is released with the rest of Mullion, at the suite's version, by GitHub Actions:
 [Mullion's CONTRIBUTING](../../CONTRIBUTING.md#making-a-release) has the steps. Each release has
 `Lintel-<version>-setup.exe` and `Lintel-<version>-portable.zip` of its own, beside Mullion's
-installer.
+installer; both carry `lintel-guard.exe` with `lintel.exe`.
 
-The installer is Tauri's NSIS installer. It installs per user, needs no admin rights and, when
-"Delete the application data" is ticked on uninstall, also removes the settings and the sign-in
-entry (`src-tauri/windows/installer-hooks.nsh`).
+The installer is Tauri's NSIS installer. It installs per user, needs no admin rights, quits Lintel
+before installing or uninstalling, runs `lintel.exe --restore-taskbar` before uninstalling and,
+when "Delete the application data" is ticked, also removes the settings and the sign-in entry
+(`src-tauri/windows/installer-hooks.nsh`).
 
 Releases aren't code-signed yet, so SmartScreen may warn about them and Smart App Control may
 block them. Signing would slot into the workflow's Build step once there's a certificate.

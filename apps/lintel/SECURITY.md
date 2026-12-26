@@ -47,8 +47,10 @@ and Windows versions you tried.
   (`src-tauri/src/brightness.rs`).
 - With **Hide the Windows taskbar** on, it sets the taskbar to auto-hide, the same setting
   Windows offers, and notes how it was in `%APPDATA%\Lintel\taskbar-state` so it can put it
-  back when you turn the setting off or quit (`src-tauri/src/taskbar.rs`). It changes nothing
-  else about the taskbar or Explorer.
+  back when you turn the setting off or quit (`taskbar.rs` in Mullion's `core/`).
+  `lintel-guard.exe`, which Lintel starts beside it, waits for Lintel to end and, if that note is
+  still there, runs `lintel.exe --restore-taskbar` to put the taskbar back; Lintel's and Mullion's
+  uninstallers run the same. It changes nothing else about the taskbar or Explorer.
 - It can lock the PC, put it to sleep, sign out, restart or shut down (`power.rs` in Mullion's `core/`).
   Sign out, restart and shut down ask first, and none of them force apps to close.
 - It runs as you, without admin rights, and installs per user. Its settings are in
