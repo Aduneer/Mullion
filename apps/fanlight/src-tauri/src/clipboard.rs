@@ -55,19 +55,25 @@ fn now() -> u64 {
 
 impl Clipboard {
     pub fn start(on: bool, max: usize, keep: bool) -> Self {
-        let cb = Clipboard::default();
-        cb.state.lock().unwrap().file = Some(store());
-        cb.configure(on, max, keep);
-        if keep {
-            if let Some(clips) = crate::settings::read_json::<VecDeque<Clip>>(&store()) {
-                let mut s = cb.state.lock().unwrap();
-                s.next_id = clips.iter().map(|c| c.id + 1).max().unwrap_or(0);
-                s.clips = clips;
-                s.clips.truncate(max);
-            }
-        }
+        let cb = Clipboard::load(store(), on, max, keep);
         let me = cb.clone();
         let _ = std::thread::Builder::new().name("clipboard".into()).spawn(move || listen(me));
+        cb
+    }
+
+    /// The history saved in `file`, if it's kept. It's read before the settings apply, as they
+    /// save it again.
+    fn load(file: PathBuf, on: bool, max: usize, keep: bool) -> Self {
+        let cb = Clipboard::default();
+        {
+            let mut s = cb.state.lock().unwrap();
+            if on && keep {
+                s.clips = crate::settings::read_json(&file).unwrap_or_default();
+                s.next_id = s.clips.iter().map(|c| c.id + 1).max().unwrap_or(0);
+            }
+            s.file = Some(file);
+        }
+        cb.configure(on, max, keep);
         cb
     }
 
@@ -122,7 +128,7 @@ impl Clipboard {
 
 fn save(s: &State) {
     let Some(file) = &s.file else { return };
-    if s.keep {
+    if s.on && s.keep {
         let _ = crate::settings::write_json(file, &s.clips, false);
     } else {
         let _ = std::fs::remove_file(file);
@@ -298,5 +304,27 @@ mod tests {
         cb.state.lock().unwrap().on = false;
         cb.add("five".into(), String::new());
         assert_eq!(cb.clips().len(), 2);
+    }
+
+    #[test]
+    fn a_kept_history_is_there_next_time() {
+        let file = std::env::temp_dir().join(format!("fanlight-clipboard-test-{}.json", std::process::id()));
+        let cb = Clipboard::load(file.clone(), true, 3, true);
+        for t in ["one", "two", "three"] {
+            cb.add(t.into(), String::new());
+        }
+        let texts = |cb: &Clipboard| cb.clips().into_iter().map(|c| c.text).collect::<Vec<_>>();
+        // Twice, as starting saves it again. The size limit applies.
+        assert_eq!(texts(&Clipboard::load(file.clone(), true, 3, true)), ["three", "two", "one"]);
+        let cb = Clipboard::load(file.clone(), true, 2, true);
+        assert_eq!(texts(&cb), ["three", "two"]);
+        cb.add("four".into(), String::new());
+        assert_eq!(cb.clips()[0].id, 3);
+        // Not kept, or no history at all: the saved one goes.
+        for (on, keep) in [(true, false), (false, true)] {
+            std::fs::write(&file, r#"[{"id":0,"text":"one","at":0,"app":""}]"#).unwrap();
+            assert!(Clipboard::load(file.clone(), on, 3, keep).clips().is_empty());
+            assert!(!file.exists());
+        }
     }
 }
