@@ -19,7 +19,7 @@
   const commands = {
     hello: () => ({
       settings, hotkey_error: null, hotkeys: ["win+ctrl+up", "win+shift+tab", "ctrl+alt+up", "ctrl+up"], autostart,
-      mullion: q.get("mullion") === "1", icon: "/src-tauri/icons/128x128.png", version: "1.1.1",
+      mullion: q.get("mullion") === "1", icon: "/src-tauri/icons/128x128.png", version: "1.1.2",
       settings_path: String.raw`C:\Users\you\AppData\Roaming\Bay\settings.json`,
     }),
     save_settings: ({ settings: s }) => (settings = s),

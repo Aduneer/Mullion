@@ -73,7 +73,7 @@
     hello: () => ({
       settings, items, tray: dockTray(), lintel_tray: lintel, fanlight: q.get("fanlight") !== "0", autostart,
       mullion: q.get("mullion") === "1", mullion_gets: q.get("mullion") === "1", shared_look: q.get("look") === "1", icon: "/src-tauri/icons/128x128.png",
-      version: "1.1.1", settings_path: String.raw`C:\Users\you\AppData\Roaming\Apron\settings.json`,
+      version: "1.1.2", settings_path: String.raw`C:\Users\you\AppData\Roaming\Apron\settings.json`,
       screens: [
         { id: "", name: "Screen 1 (main)", size: "2560 × 1080" },
         { id: String.raw`\\.\DISPLAY2`, name: "Screen 2", size: "1920 × 1080" },
