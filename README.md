@@ -156,7 +156,8 @@ back when you turn it off.
   <img alt="Mullion Settings: each app with a switch to run it or not and a way into its own settings, then Start Mullion when I sign in and Quit Mullion" src="apps/mullion/docs/images/settings-dark.png" width="560">
 </picture>
 
-Each app is still its own program underneath: one crashing or quitting leaves the others running.
+Each app is still its own program underneath: one crashing or quitting leaves the others running,
+and Mullion starts one that crashes again (once, so it can't go on crashing over and over).
 
 ## Contributing
 

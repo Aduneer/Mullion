@@ -88,6 +88,10 @@ the apps its corners open, and Fanlight takes `--apps` with it, to open on its A
 first button opens Fanlight's Apps grid the same way. Started any other way, an app runs on its own, exactly as before. `suite.rs` has
 all of it, and each app's `main.rs` acts on it in its single-instance callback and in `setup`.
 
+Mullion waits on each app it starts or reaches (`watch` in its `main.rs`), and starts one that
+crashes again, once in ten minutes at most. `suite::crashed` tells a crash by its exit code: an app
+that quits ends with 0, and one ended by Task Manager or an installer with 1, so those stay ended.
+
 Mullion keeps no WebView while its settings window is closed: the window is made when it opens
 and dropped when it closes.
 

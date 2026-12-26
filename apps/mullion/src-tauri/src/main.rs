@@ -4,7 +4,7 @@
 //! Mullion.exe: the suite as one app. It has the one tray icon, the one sign-in entry and the
 //! settings window, and starts each app that's on with `--mullion`, so the apps leave those to
 //! it (`mullion_core::suite`). Each app is still its own process, so one crashing or quitting
-//! leaves the others running.
+//! leaves the others running, and one that crashes is started again, once (`watch`).
 //!
 //! It keeps no WebView of its own while the settings window is closed: the tray menu is Windows'
 //! own, and the window is made when it opens and dropped when it closes.
@@ -20,7 +20,9 @@ use base64::Engine;
 use mullion_core::{ffi, look, net};
 use serde::Serialize;
 use settings::Settings;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -98,10 +100,10 @@ fn main() {
             }
             // Someone new picks their apps in the welcome first; it starts them.
             let welcomed = settings.welcomed;
+            app.manage(SettingsState(Mutex::new(settings.clone())));
             if welcomed {
-                start_apps(&settings);
+                start_apps(app.handle(), &settings);
             }
-            app.manage(SettingsState(Mutex::new(settings)));
             app.manage(UpdateState(Mutex::new(updates::Status { can_install: updates::installed_here(), ..Default::default() })));
             build_tray(app.handle())?;
             let handle = app.handle().clone();
@@ -183,8 +185,14 @@ static BLOCKED: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
 /// Start an app, or ask the running one something. When Windows won't run it (Smart App Control
 /// stops unsigned programs it doesn't know yet), Mullion notes it and says so plainly, rather than
 /// "An Application Control policy has blocked this file".
-fn send(a: &suite::App, exe: &std::path::Path, ask: Ask) -> Result<(), String> {
-    let sent = suite::send(exe, ask);
+fn send(app: &AppHandle, a: &'static suite::App, exe: &std::path::Path, ask: Ask) -> Result<(), String> {
+    // One that was running before Mullion, or that something else started, is Mullion's from here.
+    let before = suite::running(exe);
+    let sent = suite::start(exe, ask).map(|p| {
+        for p in std::iter::once(p).chain(before.into_iter().filter_map(suite::Process::open)) {
+            watch(app, a, p);
+        }
+    });
     let mut blocked = BLOCKED.lock().unwrap();
     blocked.retain(|n| *n != a.name);
     match sent {
@@ -198,17 +206,67 @@ fn send(a: &suite::App, exe: &std::path::Path, ask: Ask) -> Result<(), String> {
     }
 }
 
+/// The processes being watched, by id.
+static WATCHED: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+/// Mullion is quitting its apps, and then itself.
+static QUITTING: AtomicBool = AtomicBool::new(false);
+/// When Mullion last started each app again. One that crashes again this soon is left stopped, for
+/// its row's Start, rather than crashing over and over.
+static AGAIN: Mutex<Vec<(&'static str, Instant)>> = Mutex::new(Vec::new());
+const SOON: Duration = Duration::from_secs(10 * 60);
+
+/// Wait, on a thread that does nothing else, for an app's process to end, and start the app again
+/// if it crashed. One that only handed the running app what was asked ends too, without a crash.
+fn watch(app: &AppHandle, a: &'static suite::App, process: suite::Process) {
+    {
+        let mut watched = WATCHED.lock().unwrap();
+        if watched.contains(&process.pid) {
+            return;
+        }
+        watched.push(process.pid);
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let code = process.wait();
+        // Its id can't be another's while `process` is held.
+        WATCHED.lock().unwrap().retain(|p| *p != process.pid);
+        if suite::crashed(code) {
+            start_again(&app, a);
+        }
+    });
+}
+
+/// An app crashed: start it again, if it's still on, and hasn't just been started again already.
+fn start_again(app: &AppHandle, a: &'static suite::App) {
+    let on = app.state::<SettingsState>().0.lock().unwrap().is_on(a.name);
+    let signing_out = unsafe { ffi::GetSystemMetrics(ffi::SM_SHUTTINGDOWN) } != 0;
+    if !on || signing_out || QUITTING.load(Ordering::Relaxed) {
+        return;
+    }
+    let Some(exe) = suite::find_app(a).filter(|e| suite::running(e).is_empty()) else { return };
+    {
+        let mut again = AGAIN.lock().unwrap();
+        if again.iter().any(|(n, at)| *n == a.name && at.elapsed() < SOON) {
+            return;
+        }
+        again.retain(|(n, _)| *n != a.name);
+        again.push((a.name, Instant::now()));
+    }
+    let _ = send(app, a, &exe, Ask::Nothing);
+}
+
 /// Start every app that's on, or tell the ones already running that they're Mullion's now.
-fn start_apps(settings: &Settings) {
+fn start_apps(app: &AppHandle, settings: &Settings) {
     for a in APPS.iter().filter(|a| settings.is_on(a.name)) {
         if let Some(exe) = suite::find_app(a) {
-            let _ = send(a, &exe, Ask::Nothing);
+            let _ = send(app, a, &exe, Ask::Nothing);
         }
     }
 }
 
 /// Quit Mullion, and the apps it runs; an app that's off and running on its own stays.
 fn quit_all(app: &AppHandle) {
+    QUITTING.store(true, Ordering::Relaxed);
     let settings = app.state::<SettingsState>().0.lock().unwrap().clone();
     for a in APPS.iter().filter(|a| settings.is_on(a.name)) {
         if let Some(exe) = suite::find_app(a).filter(|e| !suite::running(e).is_empty()) {
@@ -326,7 +384,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             id => {
                 if let Some(Ok(a)) = id.strip_prefix("open:").map(app_named) {
                     if let Some(exe) = suite::find_app(a) {
-                        let _ = send(a, &exe, Ask::Show);
+                        let _ = send(app, a, &exe, Ask::Show);
                     }
                 }
             }
@@ -377,7 +435,7 @@ fn set_app(app: AppHandle, state: State<SettingsState>, name: String, on: bool) 
     };
     if let Some(exe) = suite::find_app(a) {
         if on {
-            send(a, &exe, Ask::Nothing)?;
+            send(&app, a, &exe, Ask::Nothing)?;
         } else if !suite::running(&exe).is_empty() {
             suite::send(&exe, Ask::Quit).map_err(|e| e.to_string())?;
         }
@@ -405,7 +463,7 @@ fn welcome(app: AppHandle, window: WebviewWindow, state: State<SettingsState>, o
         s.save().map_err(|e| e.to_string())?;
         s.clone()
     };
-    start_apps(&settings);
+    start_apps(&app, &settings);
     refresh_tray(&app);
     let _ = window.set_title("Mullion Settings");
     if settings.check_updates {
@@ -416,10 +474,10 @@ fn welcome(app: AppHandle, window: WebviewWindow, state: State<SettingsState>, o
 
 /// Open an app's window, or its settings.
 #[tauri::command]
-fn open_app(name: String, settings: bool) -> Result<(), String> {
+fn open_app(app: AppHandle, name: String, settings: bool) -> Result<(), String> {
     let a = app_named(&name)?;
     let exe = suite::find_app(a).ok_or_else(|| format!("{name} isn't installed"))?;
-    send(a, &exe, if settings { Ask::Settings } else { Ask::Show })
+    send(&app, a, &exe, if settings { Ask::Settings } else { Ask::Show })
 }
 
 /// An app Mullion runs is missing these (`--get`, from Apron's or Mitre's Get it): the settings,

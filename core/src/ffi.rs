@@ -71,6 +71,8 @@ pub struct SYSTEM_POWER_STATUS {
 }
 
 pub const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
+pub const SYNCHRONIZE: u32 = 0x0010_0000;
+pub const INFINITE: u32 = u32::MAX;
 
 #[link(name = "kernel32", kind = "raw-dylib")]
 extern "system" {
@@ -83,6 +85,8 @@ extern "system" {
     pub fn GetSystemDirectoryW(buf: *mut u16, len: u32) -> u32;
     pub fn K32EnumProcesses(pids: *mut u32, size: u32, needed: *mut u32) -> i32;
     pub fn GetCurrentThreadId() -> u32;
+    pub fn WaitForSingleObject(handle: HANDLE, ms: u32) -> u32;
+    pub fn GetExitCodeProcess(process: HANDLE, code: *mut u32) -> i32;
 }
 
 pub const TOKEN_ADJUST_PRIVILEGES: u32 = 0x0020;
@@ -133,9 +137,24 @@ extern "system" {
 
 pub const SW_SHOWNORMAL: i32 = 1;
 
+pub const ABM_GETSTATE: u32 = 0x04;
+pub const ABM_SETSTATE: u32 = 0x0a;
+pub const ABS_AUTOHIDE: isize = 0x01;
+
+#[repr(C)]
+pub struct APPBARDATA {
+    pub cbSize: u32,
+    pub hWnd: isize,
+    pub uCallbackMessage: u32,
+    pub uEdge: u32,
+    pub rc: RECT,
+    pub lParam: isize,
+}
+
 #[link(name = "shell32", kind = "raw-dylib")]
 extern "system" {
     /// Returns a value > 32 on success.
+    pub fn SHAppBarMessage(msg: u32, data: *mut APPBARDATA) -> usize;
     pub fn ShellExecuteW(hwnd: isize, op: *const u16, file: *const u16, params: *const u16, dir: *const u16, show: i32) -> isize;
 }
 
@@ -267,6 +286,9 @@ pub struct INPUT {
     pub _pad: [u8; 8],
 }
 
+/// Not 0 while Windows is signing out or shutting down.
+pub const SM_SHUTTINGDOWN: i32 = 0x2000;
+
 pub type WNDENUMPROC = unsafe extern "system" fn(hwnd: isize, lparam: isize) -> i32;
 pub type MONITORENUMPROC = unsafe extern "system" fn(monitor: isize, dc: isize, rect: *mut RECT, lparam: isize) -> i32;
 pub type TIMERPROC = unsafe extern "system" fn(hwnd: isize, msg: u32, id: usize, time: u32);
@@ -329,6 +351,7 @@ extern "system" {
     pub fn GetAncestor(hwnd: isize, flags: u32) -> isize;
     pub fn SetTimer(hwnd: isize, id: usize, ms: u32, proc_: TIMERPROC) -> usize;
     pub fn KillTimer(hwnd: isize, id: usize) -> i32;
+    pub fn GetSystemMetrics(index: i32) -> i32;
     pub fn SetWinEventHook(min: u32, max: u32, module: isize, proc_: WINEVENTPROC, pid: u32, thread: u32, flags: u32) -> isize;
 }
 

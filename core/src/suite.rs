@@ -7,6 +7,8 @@
 //!
 //! An app started any other way runs on its own, exactly as it always has.
 
+use crate::ffi;
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -159,6 +161,12 @@ pub fn running(exe: &Path) -> Vec<u32> {
     pids().into_iter().filter(|&pid| crate::ffi::image_path(pid).is_some_and(|p| p.to_lowercase() == want)).collect()
 }
 
+/// Whether the app called `name` is running, from whichever folder.
+pub fn is_running(name: &str) -> bool {
+    let file = format!("\\{}.exe", name.to_lowercase());
+    pids().into_iter().any(|pid| ffi::image_path(pid).is_some_and(|p| p.to_lowercase().ends_with(&file)))
+}
+
 fn pids() -> Vec<u32> {
     let mut buf = vec![0u32; 1024];
     loop {
@@ -178,7 +186,50 @@ fn pids() -> Vec<u32> {
 
 /// Start an app, or reach the running one, with what's asked of it. Doesn't wait.
 pub fn send(exe: &Path, ask: Ask) -> std::io::Result<()> {
-    std::process::Command::new(exe).args(args_for(ask)).spawn().map(|_| ())
+    start(exe, ask).map(|_| ())
+}
+
+/// `send`, with the process it started: the app itself, or, if it was running already, one that
+/// hands it what's asked and ends.
+pub fn start(exe: &Path, ask: Ask) -> std::io::Result<Process> {
+    std::process::Command::new(exe).args(args_for(ask)).spawn().map(|c| Process { pid: c.id(), handle: c.into() })
+}
+
+/// A process, held on to so as to see how it ends.
+pub struct Process {
+    pub pid: u32,
+    handle: OwnedHandle,
+}
+
+impl Process {
+    pub fn open(pid: u32) -> Option<Process> {
+        let handle = unsafe { ffi::OpenProcess(ffi::SYNCHRONIZE | ffi::PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+        (!handle.is_null()).then(|| Process { pid, handle: unsafe { OwnedHandle::from_raw_handle(handle) } })
+    }
+
+    /// Wait for it to end, and say with what exit code.
+    pub fn wait(&self) -> u32 {
+        let mut code = 0;
+        unsafe {
+            ffi::WaitForSingleObject(self.handle.as_raw_handle(), ffi::INFINITE);
+            ffi::GetExitCodeProcess(self.handle.as_raw_handle(), &mut code);
+        }
+        code
+    }
+}
+
+/// Whether an app that ended with this exit code crashed. An app that quits ends with 0; one ended
+/// by Task Manager, taskkill or an installer, with 1 (PowerShell's Stop-Process, -1). A crash ends
+/// it with the exception's code, 0xC0000005 for one, which is also how a panic ends a release build.
+pub fn crashed(code: u32) -> bool {
+    match code {
+        // Ctrl+C or its console closing, and four ways Windows doesn't let one start: a DLL that's
+        // missing, couldn't start or isn't signed right, and Smart App Control.
+        0xC000_013A | 0xC000_0135 | 0xC000_0142 | 0xC000_0428 | 0xC0E9_0002 => false,
+        // A panic in a debug build.
+        101 => true,
+        _ => (0xC000_0000..0xF000_0000).contains(&code),
+    }
 }
 
 #[cfg(test)]
@@ -221,6 +272,25 @@ mod tests {
         let me = std::env::current_exe().unwrap();
         assert!(running(&me).contains(&std::process::id()));
         assert!(running(Path::new(r"C:\nowhere\nothing.exe")).is_empty());
+    }
+
+    #[test]
+    fn quitting_is_no_crash() {
+        // Quit, ended by Task Manager, by Stop-Process, by signing out, blocked by Windows.
+        for code in [0, 1, u32::MAX, 0x4001_0004, 0xC0E9_0002] {
+            assert!(!crashed(code), "{code:#x}");
+        }
+        // Access violation, a release build's panic, closed when not responding.
+        for code in [0xC000_0005, 0xC000_0409, 0xCFFF_FFFF] {
+            assert!(crashed(code), "{code:#x}");
+        }
+    }
+
+    #[test]
+    fn a_process_says_how_it_ended() {
+        let mut child = std::process::Command::new("cmd").args(["/c", "exit 7"]).spawn().unwrap();
+        assert_eq!(Process::open(child.id()).unwrap().wait(), 7);
+        let _ = child.wait();
     }
 
     #[test]

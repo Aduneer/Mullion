@@ -32,6 +32,7 @@ The apps share code (`core/`), not data: each keeps its own files in its own fol
   again with `--mullion` and `--show`, `--settings`, `--look` or `--quit` (`core/src/suite.rs`).
   It can't start any other program.
 - reads which of the apps are running, by their exe's path, while its settings window is open.
+- waits for each app it runs to end, and starts one that crashed again, once.
 - turns off an app's own sign-in entry when it starts it, so the app isn't started twice.
 - keeps one file, `%APPDATA%\Mullion\settings.json`: the apps you turned off, and the ones an
   update brought that you haven't turned on yet. The installer lists those in
