@@ -43,7 +43,7 @@
     return a;
   });
   const commands = {
-    hello: () => ({ apps: apps(true), icon: "/icons/mullion.png", autostart, welcomed, check_updates: checkUpdates, updates, look, version: "1.1.0", settings_path: String.raw`C:\Users\you\AppData\Roaming\Mullion\settings.json` }),
+    hello: () => ({ apps: apps(true), icon: "/icons/mullion.png", autostart, welcomed, check_updates: checkUpdates, updates, look, version: "1.1.1", settings_path: String.raw`C:\Users\you\AppData\Roaming\Mullion\settings.json` }),
     apps: () => apps(false),
     set_app: ({ name, on }) => { (on ? off.delete(name) : off.add(name)); if (on) fresh.delete(name); return apps(false); },
     welcome: ({ off: picked }) => { off.clear(); picked.forEach(n => off.add(n)); welcomed = true; },

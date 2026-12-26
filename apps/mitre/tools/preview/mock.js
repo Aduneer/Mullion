@@ -31,7 +31,7 @@
   const commands = {
     hello: () => ({
       settings, actions: ACTIONS, screens, dwells: [100, 150, 250, 400, 600], autostart, mullion: q.get("mullion") === "1", mullion_gets: q.get("mullion") === "1",
-      shared_look: q.get("look") === "1", icon: "/src-tauri/icons/128x128.png", version: "1.1.0",
+      shared_look: q.get("look") === "1", icon: "/src-tauri/icons/128x128.png", version: "1.1.1",
       settings_path: String.raw`C:\Users\you\AppData\Roaming\Mitre\settings.json`,
     }),
     save_settings: ({ settings: s }) => (settings = s),
