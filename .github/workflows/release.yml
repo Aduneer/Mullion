@@ -225,7 +225,10 @@ jobs:
           foreach ($a in $apps | Where-Object { $_ -ne "mullion" }) {
             if (Get-Process $a -ErrorAction SilentlyContinue) { throw "$a started before the welcome's Start" }
           }
+          # --quit only asks. On a machine this new Mullion can take a few seconds to close, and one
+          # started meanwhile hands over to it and ends.
           Start-Process "$dir/mullion.exe" -ArgumentList "--quit" -Wait
+          Wait-Process mullion -Timeout 30 -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 3
           # Then as if Start was pressed with every app on.
           $settings = Join-Path $env:APPDATA "Mullion"
@@ -237,6 +240,7 @@ jobs:
             if (-not (Get-Process $a -ErrorAction SilentlyContinue)) { throw "$a isn't running 15 s after Mullion started" }
           }
           Start-Process "$dir/mullion.exe" -ArgumentList "--quit" -Wait
+          Wait-Process mullion -Timeout 30 -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 5
           foreach ($a in @("mullion") + $apps) {
             if (Get-Process $a -ErrorAction SilentlyContinue) { throw "$a kept running after Mullion quit" }
@@ -253,6 +257,7 @@ jobs:
             if (-not (Get-Process $a -ErrorAction SilentlyContinue)) { throw "$a isn't running 15 s after an update" }
           }
           Start-Process "$dir/mullion.exe" -ArgumentList "--quit" -Wait
+          Wait-Process mullion -Timeout 30 -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 5
           # Uninstall the way Windows does, from the entry's QuietUninstallString. Run in place, it
           # leaves uninstall.exe and the folder to a cmd that removes them once it has quit.
@@ -294,6 +299,7 @@ jobs:
           # Get it, for an app this version already offered and that was left out: /add=Apron
           # ticks it, as nothing else would. Mullion turned it on before running the installer.
           Start-Process "$dir/mullion.exe" -ArgumentList "--quit" -Wait
+          Wait-Process mullion -Timeout 30 -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 5
           Remove-Item "$dir/apron.exe", "$dir/apron-guard.exe"
           Set-Content (Join-Path $settings "settings.json") '{"off": [], "welcomed": true}'
@@ -304,6 +310,7 @@ jobs:
           $s = Get-Content (Join-Path $settings "settings.json") -Raw | ConvertFrom-Json
           if ($s.new -contains "Apron") { throw "Apron, asked for, is marked new: $($s | ConvertTo-Json -Compress)" }
           Start-Process "$dir/mullion.exe" -ArgumentList "--quit" -Wait
+          Wait-Process mullion -Timeout 30 -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 5
           $entry = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Mullion
           Start-Process cmd -ArgumentList "/c", $entry.QuietUninstallString -Wait
