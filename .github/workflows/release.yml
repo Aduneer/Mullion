@@ -127,7 +127,10 @@ jobs:
             $guard = "$($name.ToLower())-guard"
             if ($guarded) {
               if (-not (Test-Path (Join-Path (Split-Path $exe) "$guard.exe"))) { throw "No $guard.exe beside $exe" }
+              # The first start on a new machine has taken over 16 s to get there, loading WebView2.
+              for ($i = 0; $i -lt 45 -and -not (Test-Path $hid); $i++) { Start-Sleep -Seconds 1 }
               if (-not (Test-Path $hid)) { throw "$name didn't hide the taskbar" }
+              Start-Sleep -Seconds 1
               if (-not (Get-Process $guard -ErrorAction SilentlyContinue)) { throw "$name didn't start $guard.exe" }
             }
             Stop-Process -Id $app.Id -Force
