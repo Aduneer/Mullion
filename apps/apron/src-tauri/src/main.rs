@@ -90,12 +90,15 @@ struct ScreenChoice {
 }
 
 fn screen_choices() -> Vec<ScreenChoice> {
-    let mut all: Vec<ScreenChoice> = ffi::screens()
+    // Numbered left to right, as Mitre does: the number in Windows' name for one ("\\.\DISPLAY4")
+    // can be anything, and isn't the one its display settings show.
+    let mut screens = ffi::screens();
+    screens.sort_by_key(|s| (s.rect.left, s.rect.top));
+    let mut all: Vec<ScreenChoice> = screens
         .into_iter()
-        .map(|s| {
-            // "\\.\DISPLAY2" is Screen 2, as Windows' display settings number them.
-            let n: String = s.device.chars().rev().take_while(char::is_ascii_digit).collect::<Vec<_>>().into_iter().rev().collect();
-            let name = if n.is_empty() { s.device.clone() } else { format!("Screen {n}") };
+        .enumerate()
+        .map(|(i, s)| {
+            let name = format!("Screen {}", i + 1);
             let size = format!("{} × {}", s.rect.right - s.rect.left, s.rect.bottom - s.rect.top);
             ScreenChoice { id: if s.main { String::new() } else { s.device }, name: if s.main { format!("{name} (main)") } else { name }, size }
         })
