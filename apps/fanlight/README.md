@@ -71,7 +71,8 @@ The best match of them all is the **Top Hit**; the rest are grouped below it:
 Type a sum and its answer is the Top Hit: `(1200+340)*1.2`, `2^10`, `80 * 15%`, `sqrt(2)`,
 `5!`. It converts units too: `10 km in mi`, `72 f to c`, `3 cups in ml`, `1.5 gb in mb`. And
 times, from Windows' own time zones, offline: `time in tokyo`, `3pm london in new york`,
-`9am in sydney` (from here), `noon paris` (to here), `15:30 utc to pst`.
+`9am in sydney` (from here), `noon paris` (to here), `15:30 utc to pst`. Type a color, `#1c1b19`
+or `rgb(28, 27, 25)`, to see it with its other forms, or `#1c1b19 to hsl` for the one you want.
 <kbd>Enter</kbd> copies the answer. Type a web address to open it, or a path (`C:\Users`,
 `~\Downloads`, `%APPDATA%`) to open that folder.
 

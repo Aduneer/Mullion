@@ -64,7 +64,10 @@ function glyph(hit) {
   if (hit.kind === "command") return COMMAND_GLYPHS[hit.key.slice(4)] ?? GLYPHS.app;
   return GLYPHS[hit.kind] ?? GLYPHS.file;
 }
+/** A color itself, over checks where it's see-through. */
+const swatch = color => `<span class="color" style="--color:${esc(color)}"></span>`;
 function pic(hit) {
+  if (hit.color) return `<span class="pic">${swatch(hit.color)}</span>`;
   const url = hit.icon && icons.get(hit.icon);
   const thumb = hit.icon?.startsWith("thumb:") ? " thumb" : "";
   return `<span class="pic${thumb}" data-icon="${esc(hit.icon ?? "")}">${url ? `<img src="${esc(url)}" alt="">` : glyph(hit)}</span>`;
@@ -208,7 +211,7 @@ function render(results) {
 }
 
 function row(h, i, top) {
-  const cls = ["row", h.kind === "calc" && top ? "answer" : "", h.kind === "clip" ? "clip" : ""].filter(Boolean).join(" ");
+  const cls = ["row", h.kind === "calc" && top ? "answer" : "", h.color ? "is-color" : "", h.kind === "clip" ? "clip" : ""].filter(Boolean).join(" ");
   return `<button class="${cls}" role="option" data-i="${i}" tabindex="-1">${pic(h)}<span class="text"><span class="title">${esc(h.title)}</span><span class="sub">${esc(h.subtitle)}</span></span></button>`;
 }
 
@@ -356,6 +359,8 @@ async function drawPreview() {
 }
 
 function previewHtml(h, p) {
+  // A color fills the pane's width, its other forms in the facts.
+  if (h.color && p) return `<div class="pv-pic shot">${swatch(h.color)}</div><div class="pv-answer small">${esc(p.text)}</div>${factsHtml(p)}`;
   // The list's icon stands in until the large one comes.
   const small = h.icon && icons.get(h.icon);
   const pic = small ? `<img src="${esc(small)}" alt="">` : glyph(h);
@@ -369,9 +374,9 @@ function previewHtml(h, p) {
   if (p.items?.length) {
     html += `<ul class="pv-items">${p.items.map(i => `<li>${i.dir ? GLYPHS.folder : GLYPHS.file}<span>${esc(i.name)}</span></li>`).join("")}${p.more ? `<li class="more">and more</li>` : ""}</ul>`;
   }
-  html += `<dl class="pv-facts">${p.facts.map(f => `<dt>${esc(f.label)}</dt><dd>${esc(f.time != null ? when(f.time) : f.value)}</dd>`).join("")}</dl>`;
-  return html;
+  return html + factsHtml(p);
 }
+const factsHtml = p => `<dl class="pv-facts">${p.facts.map(f => `<dt>${esc(f.label)}</dt><dd>${esc(f.time != null ? when(f.time) : f.value)}</dd>`).join("")}</dl>`;
 
 // --- categories ----------------------------------------------------------------------------------
 // Apps (and their windows), Files (and folders), Actions (commands and Settings pages), Clipboard:

@@ -117,7 +117,7 @@ pub fn answer(text: &str) -> Option<Answer> {
             let ahead = minutes(&there) - minutes(&local);
             let day = day_word(days(&there) - days(&local)).unwrap_or_else(|| weekday(&there).to_string());
             let when = if ahead == 0 { "the same as here".to_string() } else { format!("{} {}", span(ahead.abs()), if ahead > 0 { "ahead" } else { "behind" }) };
-            Some(Answer { value: win::format_time(&there), detail: format!("Time {}, {day}, {when}", name(&to)) })
+            Some(Answer { value: win::format_time(&there), detail: format!("Time {}, {day}, {when}", name(&to)), color: None })
         }
         Some((h, m)) => {
             // That time on today's date where it's asked about.
@@ -132,6 +132,7 @@ pub fn answer(text: &str) -> Option<Answer> {
             Some(Answer {
                 value: win::format_time(&there),
                 detail: format!("{} {} is {} {}{shift}", win::format_time(&start), name(&from), win::format_time(&there), name(&to)),
+                color: None,
             })
         }
     }

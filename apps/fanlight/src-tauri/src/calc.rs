@@ -1,5 +1,5 @@
 //! The calculator and the unit converter: "2^10 / 3", "sqrt(2) * pi", "15% * 80", "10 km in mi",
-//! "72 f to c", "3 GB in MB". Worked out as you type, with nothing sent anywhere.
+//! "72 f to c", "3 GB in MB"; and colors (color.rs). Worked out as you type, with nothing sent anywhere.
 
 use serde::Serialize;
 
@@ -9,18 +9,21 @@ pub struct Answer {
     pub value: String,
     /// What the panel shows under it: "10 km in miles", or the expression tidied up.
     pub detail: String,
+    /// For a color, that color in hex, for its swatch.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
 }
 
-/// The answer to `text`, if it's a sum or a conversion. `comma_decimal` is set where Windows
+/// The answer to `text`, if it's a color, a sum or a conversion. `comma_decimal` is set where Windows
 /// writes 1,5 for one and a half, so a comma there is the decimal point rather than a separator.
 pub fn answer(text: &str, comma_decimal: bool) -> Option<Answer> {
     let text = text.trim();
     if text.is_empty() {
         return None;
     }
-    convert(text, comma_decimal).or_else(|| {
+    crate::color::answer(text).or_else(|| convert(text, comma_decimal)).or_else(|| {
         let v = evaluate(text, comma_decimal)?;
-        Some(Answer { value: format(v), detail: text.to_string() })
+        Some(Answer { value: format(v), detail: text.to_string(), color: None })
     })
 }
 
@@ -349,13 +352,18 @@ fn from_kelvin(k: f64, u: &Unit) -> f64 {
     }
 }
 
-/// "10 km in mi", "72f to c", "3.5 GB = MB", "(2+3) ft as m".
-fn convert(text: &str, comma_decimal: bool) -> Option<Answer> {
+/// What's to be converted, and to what: "10 km in mi" is "10 km" and "mi".
+pub fn asked(text: &str) -> Option<(&str, &str)> {
     // ASCII only, as the separators are: a place in it is then the same place in the text.
     let lower = text.to_ascii_lowercase();
-    let (from, to) = [" to ", " into ", " as ", " -> ", "=", " in "]
+    [" to ", " into ", " as ", " -> ", "=", " in "]
         .iter()
-        .find_map(|sep| lower.rfind(sep).map(|i| (text[..i].trim(), text[i + sep.len()..].trim())))?;
+        .find_map(|sep| lower.rfind(sep).map(|i| (text[..i].trim(), text[i + sep.len()..].trim())))
+}
+
+/// "10 km in mi", "72f to c", "3.5 GB = MB", "(2+3) ft as m".
+fn convert(text: &str, comma_decimal: bool) -> Option<Answer> {
+    let (from, to) = asked(text)?;
     let to_unit = unit(to)?;
     // The number is everything up to where the unit starts; try the longest unit name first.
     let (value, from_unit) = (0..from.len())
@@ -385,6 +393,7 @@ fn convert(text: &str, comma_decimal: bool) -> Option<Answer> {
     Some(Answer {
         value: format(result),
         detail: format!("{} {} in {}", format(value), name(from_unit, value), name(to_unit, result)),
+        color: None,
     })
 }
 

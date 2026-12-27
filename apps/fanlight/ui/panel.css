@@ -95,6 +95,17 @@ body {
 .top .row.answer .title::before { content: "= "; opacity: 0.45; }
 .top .row.answer .sub { font-variant-numeric: tabular-nums; }
 
+/* A color: a swatch of it where the icon goes, true to it even in the selected row, with an edge
+   that shows on any palette. */
+.color {
+  display: block; width: 100%; height: 100%; border-radius: 10px;
+  background: linear-gradient(var(--color), var(--color)), repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 12px 12px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 0 0 1px rgba(0,0,0,.28);
+}
+.top .row.is-color .pic { width: 44px; height: 44px; opacity: 1; }
+.top .row.is-color .title { font-size: 28px; line-height: 1.25; }
+.top .row.is-color .title::before { content: none; }
+
 /* The Apps category as a grid, as Launchpad has it: six across, four beside the preview
    (`step` in panel.js counts the same). */
 .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 2px 0 4px; }
@@ -128,6 +139,8 @@ body {
 .pv-title { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .pv-kind { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
 .pv-answer { font: 300 40px/1.1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.pv-pic.shot:has(.color) { height: 240px; }
+.pv-answer.small { font-size: 28px; line-height: 1.25; }
 .pv-text {
   flex: none; max-height: 300px; overflow: auto; padding: 12px 14px; border-radius: 10px; background: var(--surface-hi); border: 1px solid var(--border);
   font: 12px/1.5 "Cascadia Mono", Consolas, ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4;
