@@ -48,12 +48,14 @@ and Windows versions you tried.
   `close_window`). It never ends a process, and checks the window is still the one you saw before
   it acts, since Windows reuses window handles. Window titles stay on your PC. Without the widget
   it doesn't look.
+- The sticky note is saved in plain text in `%APPDATA%\Oriel\note.json` (`note.rs`), so anyone who
+  can read your files can read it. It's shown only as text, never as HTML, and never leaves your PC.
 - Plugins are off by default. With **Load widgets from the plugins folder** on, the dashboard
   runs the `.js` files in `%APPDATA%\Oriel\widgets` as widgets (`src-tauri/src/plugins.rs`).
   That is code you chose to run, inside the dashboard page, with the same rights as the built-in
   widgets: it can read everything the dashboard shows and call every command the page can (end
   processes, change volume, open Settings pages), and it can read the settings, which include
-  your calendar links. Only use plugins from people you trust, as with
+  your calendar links, and your sticky note. Only use plugins from people you trust, as with
   browser extensions. What Oriel does to limit the damage:
   - Only plain `.js` and `.css` files directly in that folder are served, over a custom scheme
     (`oriel-plugins`) that answers nothing while the setting is off. No subfolders, no `..`, no

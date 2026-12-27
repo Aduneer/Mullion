@@ -711,3 +711,61 @@ kbd { font-family: inherit; font-size: 0.8em; padding: 0.05em 0.4em; border: 1px
   .wclose { display: none; }
   .wrow { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Focus timer: a ring with a segment for each minute, the time inside it */
+.focus { --hue: var(--gpu); transition: background 0.8s; }
+.focus[data-phase="break"] { --hue: var(--mem); }
+.focus[data-state="running"] { background: color-mix(in srgb, var(--hue) 8%, var(--surface)); }
+.focus[data-state="running"][data-phase="break"] { background: color-mix(in srgb, var(--hue) 17%, var(--surface)); }
+.fbox { flex: 1 1 0; min-height: 0; container-type: size; display: grid; place-items: center; }
+.fin { --d: min(100cqw, 100cqh - 3.5rem, 40rem); display: flex; flex-direction: column; align-items: center; gap: 0.9rem; }
+.fring { position: relative; width: var(--d); height: var(--d); border-radius: 50%; cursor: pointer; }
+.fring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.fring circle { fill: none; stroke-width: 6.5; }
+.fring .track { stroke: color-mix(in srgb, var(--hue) 14%, var(--grid)); }
+.fring .arc { stroke: var(--hue); transition: opacity 0.4s; }
+.focus[data-state="idle"] .arc { opacity: 0.38; }
+.focus[data-state="paused"] .arc { opacity: 0.5; }
+.ftext { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; white-space: nowrap; }
+.ftime { font-size: calc(var(--d) * 0.265); font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); transition: color 0.4s; }
+.fwhat { font-size: max(0.8rem, var(--d) * 0.066); font-weight: 600; color: var(--ink-2); }
+.focus[data-state="running"] .fwhat { color: color-mix(in srgb, var(--hue) 70%, var(--ink)); }
+.funtil { font-size: max(0.75rem, var(--d) * 0.052); color: var(--muted); font-variant-numeric: tabular-nums; }
+.focus:not([data-state="running"]) .ftime { color: var(--ink-2); }
+.fctl { position: relative; flex: none; }
+.fctl svg { width: 1rem; height: 1rem; fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.fgo {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 7rem; height: 2.5rem; padding: 0 1.1rem; border-radius: 99px;
+  font-weight: 600; color: var(--ink); background: color-mix(in srgb, var(--hue) 24%, transparent); transition: background 0.15s;
+}
+.fgo:hover { background: color-mix(in srgb, var(--hue) 38%, transparent); }
+.freset { /* beside the button rather than in line with it, so Start and Pause stay in one place */
+  position: absolute; left: calc(100% + 0.4rem); top: 0; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  color: var(--muted); transition: background 0.15s, color 0.15s;
+}
+.freset:hover { background: var(--surface-hi); color: var(--ink); }
+.freset svg { fill: none; stroke-width: 2; }
+@container (max-height: 13rem) and (min-width: 18rem) { /* a short, wide tile: the buttons go beside the ring */
+  .fin { --d: 100cqh; flex-direction: row; gap: 1.4rem; padding-right: 1.5rem; }
+}
+
+/* Sticky note: paper in the theme's yellow, with a corner folded up */
+.sticky {
+  --hue: color-mix(in srgb, var(--warn) 75%, var(--surface));
+  --paper: color-mix(in srgb, var(--warn) 17%, var(--surface));
+  --fold: 2rem;
+  position: relative; border: 0; padding-bottom: 0.8rem;
+  background: linear-gradient(315deg, transparent calc(var(--fold) * 0.7071), var(--paper) 0);
+}
+.sticky::after {
+  content: ""; position: absolute; right: 0; bottom: 0; width: var(--fold); height: var(--fold); border-top-left-radius: 0.5rem; pointer-events: none;
+  background: linear-gradient(315deg, transparent 50%, color-mix(in srgb, var(--warn) 38%, var(--surface)) 0);
+}
+.sticky textarea {
+  flex: 1 1 0; min-height: 0; width: 100%; resize: none; border: 0; outline: 0; background: none; color: var(--ink);
+  font-family: "Segoe Print", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 1.3rem; line-height: 1.5;
+  overflow-wrap: break-word; scrollbar-width: thin; scrollbar-color: transparent transparent; caret-color: var(--warn);
+}
+.sticky:hover textarea { scrollbar-color: color-mix(in srgb, var(--warn) 45%, transparent) transparent; }
+.sticky textarea::placeholder { color: var(--muted); }
+.sticky .chip { margin-left: auto; white-space: nowrap; }
