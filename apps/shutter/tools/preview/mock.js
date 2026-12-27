@@ -28,7 +28,7 @@
     log.push({ t: t - 600, id: "explorer-offers", kind: "you", count: 0 });
   }
   const commands = {
-    hello: () => structuredClone({ nags, log, look, shared_look: q.get("look") === "1", autostart, mullion: q.get("mullion") === "1", version: "1.1.2" }),
+    hello: () => structuredClone({ nags, log, look, shared_look: q.get("look") === "1", autostart, mullion: q.get("mullion") === "1", version: "1.2.0" }),
     close: ({ id }) => { close(by(id)); },
     open: ({ id }) => { Object.assign(by(id), { open: true, shut: false, touched: true }); },
     restore: () => { nags = fresh(); },

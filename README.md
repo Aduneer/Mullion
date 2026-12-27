@@ -65,7 +65,7 @@ right too. [More about Lintel](apps/lintel/README.md)
 ### <img src="apps/fanlight/assets/fanlight.svg" width="32" align="top" alt=""> Fanlight
 
 **Search and launch on <kbd>Alt</kbd> + <kbd>Space</kbd>.** Apps, files, settings, open windows,
-sums, the time in other places, what you copied and the web, in one field that opens over
+sums, colors, the time in other places, what you copied and the web, in one field that opens over
 whatever you're doing. Press <kbd>Space</kbd> to look at a result before you open it. [More about Fanlight](apps/fanlight/README.md)
 
 <picture>
@@ -123,8 +123,8 @@ the pointer to the edge. [More about Apron](apps/apron/README.md)
 ### <img src="apps/oriel/assets/oriel.svg" width="32" align="top" alt=""> Oriel
 
 **A dashboard for your second screen.** CPU, GPU, memory, network, disks and processes, plus
-what's playing, the weather and your calendar, on one calm, full-screen page you can read from
-across the desk. Arrange it as you like, over as many pages as you want. [More about Oriel](apps/oriel/README.md)
+what's playing, the weather, your calendar, a focus timer and a sticky note, on one calm,
+full-screen page you can read from across the desk. Arrange it as you like, over as many pages as you want. [More about Oriel](apps/oriel/README.md)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="apps/oriel/docs/images/widgets-light.png">

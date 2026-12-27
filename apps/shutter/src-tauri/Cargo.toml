@@ -1,6 +1,6 @@
 [package]
 name = "shutter"
-version = "1.1.2"
+version = "1.2.0"
 description = "Closes Windows' nags and keeps them closed"
 license = "MIT"
 edition = "2021"

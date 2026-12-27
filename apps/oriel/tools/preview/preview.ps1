@@ -212,6 +212,12 @@ foreach ($mode in "dark", "light") {
     Write-Host "Rendering widgets page ($mode)"
     Shot "$(Url $page)?palette=oriel&theme=$mode&page=2&$time" (Join-Path $raw "widgets-$mode.png") $W $H
 }
+# The focus timer and the sticky note, which start out unused.
+$XW = 1200; $XH = 520
+foreach ($mode in "dark", "light") {
+    Write-Host "Rendering focus timer and note ($mode)"
+    Shot "$(Url $page)?palette=oriel&theme=$mode&layout=focus,note&focus=17:42&$time" (Join-Path $raw "extras-$mode.png") $XW $XH 2
+}
 
 # Frame the shots, and a grid of the themes.
 Framed "settings" (Join-Path $raw "settings-dark.png")
@@ -219,6 +225,8 @@ Framed "process-tree-dark" (Join-Path $raw "tree-dark.png") $TW $TH 2
 Framed "process-tree-light" (Join-Path $raw "tree-light.png") $TW $TH 2
 Framed "widgets-dark" (Join-Path $raw "widgets-dark.png")
 Framed "widgets-light" (Join-Path $raw "widgets-light.png")
+Framed "extras-dark" (Join-Path $raw "extras-dark.png") $XW $XH 2
+Framed "extras-light" (Join-Path $raw "extras-light.png") $XW $XH 2
 
 $gap = 30; $tw = ($W - 2 * $gap) / 3; $th = [math]::Round($tw * $H / $W); $label = 52
 $gh = 2 * ($th + $label) + $gap

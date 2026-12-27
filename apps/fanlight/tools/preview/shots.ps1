@@ -68,6 +68,7 @@ try {
     Shot "$base&q=$lisbon&sel=1&preview=1" (Join-Path $images "preview.png") 1280 800
     Shot "$base&q=$lisbon&sel=3&preview=1&theme=light&palette=nord" (Join-Path $images "preview-text.png") 1280 800
     Shot "$base&q=$([Uri]::EscapeDataString('10 km in mi'))&palette=gruvbox" (Join-Path $images "calc.png") 1280 440
+    Shot "$base&q=$([Uri]::EscapeDataString('#ff8800'))&palette=catppuccin" (Join-Path $images "color.png") 1280 440
     Shot "$base&only=clipboard&sel=2&preview=1&glass=on&palette=catppuccin" (Join-Path $images "clipboard.png") 1280 800
     Shot "$base&only=actions&palette=rose-pine" (Join-Path $images "actions.png") 1280 800
     Shot "$base&only=apps&palette=nord" (Join-Path $images "launchpad.png") 1280 800

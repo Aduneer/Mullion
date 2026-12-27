@@ -95,6 +95,11 @@ Oriel starts with two pages. Move, add or remove anything on them in Settings â†
 - **Sticky note**: one note to type into, in bigger writing the shorter it is. It saves as you go
   and is still there after a restart. It stays on your PC, in `%APPDATA%\Oriel\note.json`
 
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/extras-light.png">
+  <img alt="The focus timer, running, with 17 minutes left on its ring and a Pause button, beside the sticky note, which says: Water the plant. Call Sam back. It was DNS." src="docs/images/extras-dark.png">
+</picture>
+
 ## Themes
 
 Six themes, each with a dark and a light version. Pick dark, light, or Auto to follow Windows.

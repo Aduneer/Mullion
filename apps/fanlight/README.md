@@ -78,6 +78,8 @@ or `rgb(28, 27, 25)`, to see it with its other forms, or `#1c1b19 to hsl` for th
 
 <img alt="Fanlight in the Gruvbox palette with 10 km in mi typed: 6.213711922 as the answer, 10 kilometers in miles under it" src="docs/images/calc.png">
 
+<img alt="Fanlight in the Catppuccin palette with #ff8800 typed: an orange swatch, rgb(255, 136, 0) as the answer, and the same color as hsl and oklch under it" src="docs/images/color.png">
+
 ## Preview
 
 Move to a result with the arrow keys and press <kbd>Space</kbd>, or <kbd>Shift</kbd> +

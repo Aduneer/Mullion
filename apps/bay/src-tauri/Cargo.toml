@@ -1,6 +1,6 @@
 [package]
 name = "bay"
-version = "1.1.2"
+version = "1.2.0"
 description = "Every open window at once, as live thumbnails, to pick one"
 license = "MIT"
 edition = "2021"
