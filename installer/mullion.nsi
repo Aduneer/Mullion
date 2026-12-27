@@ -135,6 +135,7 @@ SectionEnd
 !insertmacro App "Sash" "sash" "The window in front snapped to a half, a third or a quarter of the screen on Ctrl+Alt+arrows, or sent to the next screen."
 !insertmacro App "Mitre" "mitre" "Hot corners: push the pointer into a corner of a screen for Bay, Fanlight, the desktop, Task View, lock or the screens off."
 !insertmacro App "Apron" "apron" "A dock along the bottom of the screen in the taskbar's place: your pinned and open apps, Fanlight's apps and the notification area."
+!insertmacro App "Shutter" "shutter" "Windows' nags (finish setting up, tips, offers) closed, and closed again when Windows turns one back on."
 
 Section "Start Mullion when I sign in" SecSignIn
   WriteRegStr HKCU "${RUN}" "Mullion" '"$INSTDIR\mullion.exe" --sign-in'
@@ -165,6 +166,9 @@ Section "-Tidy"
     Delete "$INSTDIR\apron.exe"
     Delete "$INSTDIR\apron-guard.exe"
   ${EndIf}
+  ${IfNot} ${SectionIsSelected} ${SecShutter}
+    Delete "$INSTDIR\shutter.exe"
+  ${EndIf}
   ; New apps an update brings: Mullion leaves them off until they're turned on (one may take the
   ; taskbar's place), and says they're new. Ticked by hand in the installer, they just run.
   ${GetParameters} $0
@@ -192,6 +196,7 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SecSash} $(DESC_Sash)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMitre} $(DESC_Mitre)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecApron} $(DESC_Apron)
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecShutter} $(DESC_Shutter)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecSignIn} "Start Mullion, and the apps you picked, each time you sign in to Windows."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
@@ -232,6 +237,7 @@ Function .onInit
     !insertmacro Missing "Sash" "sash" "0.5.0"
     !insertmacro Missing "Mitre" "mitre" "0.5.0"
     !insertmacro Missing "Apron" "apron" "0.6.0"
+    !insertmacro Missing "Shutter" "shutter" "1.2.0"
     ReadRegStr $0 HKCU "${RUN}" "Mullion"
     ${If} $0 == ""
       !insertmacro UnselectSection ${SecSignIn}
@@ -291,6 +297,8 @@ Section "un.Mullion and its apps" SecUnMullion
   ${If} ${FileExists} "$INSTDIR\lintel.exe"
     ExecWait '"$INSTDIR\lintel.exe" --restore-taskbar'
   ${EndIf}
+  ; What Shutter remembers of Windows' switches goes with the application data, so it puts them back.
+  Call un.PutNagsBack
   !insertmacro DeleteWhenFree "$INSTDIR\mullion.exe"
   !insertmacro DeleteWhenFree "$INSTDIR\oriel.exe"
   !insertmacro DeleteWhenFree "$INSTDIR\lintel.exe"
@@ -301,6 +309,7 @@ Section "un.Mullion and its apps" SecUnMullion
   !insertmacro DeleteWhenFree "$INSTDIR\mitre.exe"
   !insertmacro DeleteWhenFree "$INSTDIR\apron.exe"
   !insertmacro DeleteWhenFree "$INSTDIR\apron-guard.exe"
+  !insertmacro DeleteWhenFree "$INSTDIR\shutter.exe"
   ; uninstall.exe and the folder go once it has quit (un.onUninstSuccess).
   Delete "$SMPROGRAMS\Mullion.lnk"
   DeleteRegValue HKCU "${RUN}" "Mullion"
@@ -327,11 +336,25 @@ Section /o "un.Delete the application data" SecUnData
   !insertmacro UnData "Sash" "com.aduneer.sash"
   !insertmacro UnData "Mitre" "com.aduneer.mitre"
   !insertmacro UnData "Apron" "com.aduneer.apron"
+  !insertmacro UnData "Shutter" "com.aduneer.shutter"
 SectionEnd
+
+; Every nag Shutter closed, put back as it was, if what it remembers of them is about to go (not
+; with a Shutter still installed on its own, which keeps it). A function, as it has to come after
+; the section it asks about. Left unticked, the closed ones stay closed, and a Shutter installed
+; again can still put them back.
+Function un.PutNagsBack
+  ReadRegStr $0 HKCU "${UNINST}\Shutter" "UninstallString"
+  ${If} ${SectionIsSelected} ${SecUnData}
+  ${AndIf} $0 == ""
+  ${AndIf} ${FileExists} "$INSTDIR\shutter.exe"
+    ExecWait '"$INSTDIR\shutter.exe" --put-back'
+  ${EndIf}
+FunctionEnd
 
 !insertmacro MUI_UNFUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecUnMullion} "Mullion and every app installed with it."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecUnData} "Also the apps' settings, history and saved data, except for an app that's still installed on its own."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecUnData} "Also the apps' settings, history and saved data, except for an app that's still installed on its own. The nags Shutter closed are put back as they were."
 !insertmacro MUI_UNFUNCTION_DESCRIPTION_END
 ; The uninstaller's $INSTDIR is the folder it was installed in, which is Mullion's.
 

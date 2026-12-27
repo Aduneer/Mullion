@@ -259,9 +259,10 @@ occurrences) work in any time zone Windows knows, and times show in your PC's ow
 Oriel is one of [Mullion](https://github.com/Aduneer/Mullion)'s apps, which rework the Windows
 desktop, with [Lintel](../lintel/README.md), the menu bar, [Fanlight](../fanlight/README.md), search
 and launch, [Bay](../bay/README.md), every window at once, [Sash](../sash/README.md), windows
-snapped from the keyboard, [Mitre](../mitre/README.md), hot corners, and [Apron](../apron/README.md),
-the dock. They share their themes, and Mullion's installer installs any of them in one go. Each is
-still its own program, which works alone.
+snapped from the keyboard, [Mitre](../mitre/README.md), hot corners, [Apron](../apron/README.md),
+the dock, and [Shutter](../shutter/README.md), which closes Windows' nags. They share their themes,
+and Mullion's installer installs any of them in one go. Each is still its own program, which works
+alone.
 
 ## FAQ
 

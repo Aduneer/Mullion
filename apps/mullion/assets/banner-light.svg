@@ -17,25 +17,28 @@
 <text x="516" y="262" font-size="132" font-weight="700" letter-spacing="-3" fill="#1c1b19" font-family="Segoe UI Variable Display, Segoe UI, system-ui, -apple-system, sans-serif">Mullion</text>
 <rect x="522" y="292" width="72" height="8" rx="4" fill="#1c1b19"/>
 <text x="522" y="352" font-size="34" fill="#6b6a66" font-family="Segoe UI Variable Display, Segoe UI, system-ui, -apple-system, sans-serif">Well-made parts for the Windows desktop</text>
-<rect x="522" y="380" width="84" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
-<rect x="536" y="393" width="14" height="14" rx="4" fill="#2e6e60"/>
-<text x="558" y="406" font-size="16" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Oriel</text>
-<rect x="618.0" y="380" width="94" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
-<rect x="632.0" y="393" width="14" height="14" rx="4" fill="#b84d35"/>
-<text x="654.0" y="406" font-size="16" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Lintel</text>
-<rect x="723.6" y="380" width="113" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
-<rect x="737.6" y="393" width="14" height="14" rx="4" fill="#dd9d2c"/>
-<text x="759.6" y="406" font-size="16" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Fanlight</text>
-<rect x="848.4" y="380" width="65" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
-<rect x="862.4" y="393" width="14" height="14" rx="4" fill="#2f5d8c"/>
-<text x="884.4" y="406" font-size="16" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Bay</text>
-<rect x="925.1999999999999" y="380" width="74" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
-<rect x="939.1999999999999" y="393" width="14" height="14" rx="4" fill="#6b4c8a"/>
-<text x="961.1999999999999" y="406" font-size="16" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Sash</text>
-<rect x="1011.5999999999999" y="380" width="84" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
-<rect x="1025.6" y="393" width="14" height="14" rx="4" fill="#8b5e34"/>
-<text x="1047.6" y="406" font-size="16" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Mitre</text>
-<rect x="1107.6" y="380" width="84" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
-<rect x="1121.6" y="393" width="14" height="14" rx="4" fill="#4a5560"/>
-<text x="1143.6" y="406" font-size="16" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Apron</text>
+<rect x="522" y="380" width="76" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
+<rect x="533" y="393" width="14" height="14" rx="4" fill="#2e6e60"/>
+<text x="553" y="405.5" font-size="15" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Oriel</text>
+<rect x="606" y="380" width="85" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
+<rect x="617" y="393" width="14" height="14" rx="4" fill="#b84d35"/>
+<text x="637" y="405.5" font-size="15" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Lintel</text>
+<rect x="698.8" y="380" width="102" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
+<rect x="709.8" y="393" width="14" height="14" rx="4" fill="#dd9d2c"/>
+<text x="729.8" y="405.5" font-size="15" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Fanlight</text>
+<rect x="809.2" y="380" width="58" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
+<rect x="820.2" y="393" width="14" height="14" rx="4" fill="#2f5d8c"/>
+<text x="840.2" y="405.5" font-size="15" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Bay</text>
+<rect x="875.6" y="380" width="67" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
+<rect x="886.6" y="393" width="14" height="14" rx="4" fill="#6b4c8a"/>
+<text x="906.6" y="405.5" font-size="15" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Sash</text>
+<rect x="950.8" y="380" width="76" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
+<rect x="961.8" y="393" width="14" height="14" rx="4" fill="#8b5e34"/>
+<text x="981.8" y="405.5" font-size="15" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Mitre</text>
+<rect x="1034.8" y="380" width="76" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
+<rect x="1045.8" y="393" width="14" height="14" rx="4" fill="#4a5560"/>
+<text x="1065.8" y="405.5" font-size="15" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Apron</text>
+<rect x="1118.8" y="380" width="94" height="40" rx="10" fill="#ffffff" stroke="rgba(28,27,25,0.12)"/>
+<rect x="1129.8" y="393" width="14" height="14" rx="4" fill="#a84c66"/>
+<text x="1149.8" y="405.5" font-size="15" fill="#1c1b19" font-family="Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, sans-serif">Shutter</text>
 </svg>

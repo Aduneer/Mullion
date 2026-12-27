@@ -174,6 +174,7 @@ fn icon_of(name: &str) -> Option<String> {
         "Sash" => include_bytes!("../../../sash/src-tauri/icons/128x128.png"),
         "Mitre" => include_bytes!("../../../mitre/src-tauri/icons/128x128.png"),
         "Apron" => include_bytes!("../../../apron/src-tauri/icons/128x128.png"),
+        "Shutter" => include_bytes!("../../../shutter/src-tauri/icons/128x128.png"),
         _ => return None,
     };
     Some(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png)))

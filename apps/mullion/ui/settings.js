@@ -64,6 +64,7 @@ const FIRST = {
   Sash: "Press Ctrl+Alt+← to snap a window to the left half",
   Mitre: "Open its settings to give each corner of your screens something to do",
   Apron: "Takes the taskbar’s place at once; Quit Apron gives it back",
+  Shutter: "Open it from Mullion’s icon and press Remind me never",
 };
 
 const sw = (attrs, on, label) => `<button class="switch" role="switch" ${attrs} aria-checked="${on}" aria-label="${esc(label)}"></button>`;

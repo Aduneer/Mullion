@@ -81,7 +81,7 @@ function draw() {
       ? setRow("Start at sign-in", "Mullion starts Apron: see Mullion Settings", "")
       : setRow("Start at sign-in", "", sw(`data-do="autostart"`, hello.autostart, "Start at sign-in"))}
     ${setRow("Quit Apron", s.float && s.keep_taskbar ? "Until you start it again" : "The taskbar comes back until you start it again", `<button class="btn danger" data-do="quit">Quit</button>`)}
-    <p class="about">Apron ${esc(hello.version)} · part of the Mullion suite, with Oriel, Lintel, Fanlight, Bay, Sash and Mitre<br>Settings: ${esc(hello.settings_path)}</p>`;
+    <p class="about">Apron ${esc(hello.version)} · part of the Mullion suite, with Oriel, Lintel, Fanlight, Bay, Sash, Mitre and Shutter<br>Settings: ${esc(hello.settings_path)}</p>`;
   drawPins();
   drawPicker();
 }

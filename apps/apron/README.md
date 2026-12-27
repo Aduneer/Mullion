@@ -166,9 +166,10 @@ Apron is one of [Mullion](https://github.com/Aduneer/Mullion)'s apps, which rewo
 desktop, with [Oriel](../oriel/README.md), the dashboard for your second screen,
 [Lintel](../lintel/README.md), the menu bar, [Fanlight](../fanlight/README.md), search and launch,
 whose Apps grid is Apron's first button, [Bay](../bay/README.md), every window at once,
-[Sash](../sash/README.md), windows snapped from the keyboard, and [Mitre](../mitre/README.md), hot
-corners. They share their themes, and Mullion's installer installs any of them in one go. Each is
-still its own program, which works alone.
+[Sash](../sash/README.md), windows snapped from the keyboard, [Mitre](../mitre/README.md), hot
+corners, and [Shutter](../shutter/README.md), which closes Windows' nags. They share their themes,
+and Mullion's installer installs any of them in one go. Each is still its own program, which works
+alone.
 
 With Lintel's bar and Apron's dock both running from Mullion, your open apps are in the dock, so
 the bar leaves them out (tick **Open apps** in Lintel's settings to have them in both).

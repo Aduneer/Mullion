@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-palette="oriel" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <title>Shutter</title>
+  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="shutter.css">
+</head>
+<body>
+  <div id="scene" class="still">
+    <div id="sky" data-tauri-drag-region>
+      <div class="dusk"></div><div class="night"></div>
+      <div id="stars"></div>
+      <div id="moon"></div>
+      <svg id="town" viewBox="0 0 920 130" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 130V88h30V74l22-16 22 16v18h30V72h46v20h32V54h10V44h10v10h28v40h34V72l30-20 30 20v24h40v-12h34v14h40v6h140v-8h44V88h20V74l22-15 22 15v18h34V60h10V50h12v10h26v34h40V74l24-17 24 17v12h28v8h44v36Z"/>
+        <g><rect x="46" y="86" width="6" height="8"/><rect x="60" y="86" width="6" height="8"/><rect x="118" y="82" width="6" height="8"/><rect x="132" y="96" width="6" height="8"/><rect x="196" y="80" width="6" height="8"/><rect x="224" y="80" width="6" height="8"/><rect x="292" y="82" width="6" height="8"/><rect x="312" y="82" width="6" height="8"/><rect x="302" y="98" width="6" height="8"/><rect x="376" y="98" width="6" height="8"/><rect x="656" y="100" width="6" height="8"/><rect x="742" y="102" width="6" height="8"/><rect x="838" y="84" width="6" height="8"/><rect x="858" y="84" width="6" height="8"/><rect x="886" y="98" width="6" height="8"/></g>
+      </svg>
+    </div>
+    <div id="roof" aria-hidden="true"></div>
+    <svg id="cat" viewBox="0 0 44 70" aria-hidden="true"><path class="tail" d="M29 45c9 3 5 14 1 17s-2 7 2 6"/><path d="M12 2l7 6h6l7-6 1 12c0 4-2 7-4 9 5 5 7 13 6 23H9C8 36 10 28 15 23c-2-2-4-5-4-9Z"/></svg>
+    <header data-tauri-drag-region>
+      <div class="title" data-tauri-drag-region><h1 data-tauri-drag-region>Shutter</h1><p id="lede" role="status" data-tauri-drag-region></p></div>
+      <div class="never"><button id="never">Remind me never</button><s id="instead">Remind me in 3 days</s><p id="watching"><i></i>Shutter is watching them</p></div>
+    </header>
+    <nav><button id="min" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button><button id="x" aria-label="Close" title="Close. Shutter keeps watching"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></button></nav>
+    <main id="house">
+      <section class="floor" id="sure"></section>
+      <div class="ledge"><b>NO PROMISES</b><span>Windows has no switch for these. Shutter turns them off and hopes.</span></div>
+      <section class="floor" id="hope"></section>
+    </main>
+    <footer>
+      <button id="open-diary" aria-expanded="false" aria-controls="diary"><b>Diary</b><span id="latest"></span></button>
+      <button id="back" hidden>Put everything back</button>
+      <button id="open-paint" aria-expanded="false" aria-controls="paint" hidden><i></i>Paint</button>
+      <button id="auto" role="switch" aria-checked="false" hidden><i></i>Start at sign-in</button>
+    </footer>
+    <aside id="paint" inert aria-label="Paint"><div id="pots"></div><div id="light"></div></aside>
+    <aside id="diary" inert aria-label="Diary"><h2>Diary</h2><div id="pages"></div><p class="vow">Shutter never sends notifications. That would be rich.<span id="version"></span></p></aside>
+  </div>
+  <script src="shutter.js"></script>
+</body>
+</html>

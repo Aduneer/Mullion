@@ -30,6 +30,7 @@ pub const APPS: &[App] = &[
     App { name: "Sash", exe: "sash", about: "Windows snapped into place, on Ctrl+Alt+arrows", shows: true },
     App { name: "Mitre", exe: "mitre", about: "Hot corners: push the pointer into a corner", shows: true },
     App { name: "Apron", exe: "apron", about: "A dock along the bottom of the screen", shows: true },
+    App { name: "Shutter", exe: "shutter", about: "Windows’ nags, closed and kept closed", shows: true },
 ];
 
 /// Mullion started this app: Mullion has the tray icon and the sign-in entry.

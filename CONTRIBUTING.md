@@ -22,6 +22,7 @@ apps/bay/             Bay, laid out the same way
 apps/sash/            Sash, laid out the same way
 apps/mitre/           Mitre, laid out the same way
 apps/apron/            Apron, laid out the same way
+apps/shutter/         Shutter, laid out the same way
 apps/mullion/         Mullion.exe: the suite's tray icon, sign-in entry and settings window (below)
 ui-common/            the page files every app shares word for word (themes.css)
 tools/                scripts every app's preview uses: icons.py, preview/demo.py and

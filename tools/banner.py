@@ -13,6 +13,7 @@ APPS = {
     "sash": ("Sash", "Window snapping for Windows", "#6b4c8a"),
     "mitre": ("Mitre", "Hot corners for Windows", "#8b5e34"),
     "apron": ("Apron", "A dock for Windows", "#4a5560"),
+    "shutter": ("Shutter", "Windows' nags, closed", "#a84c66"),
 }
 
 folder = sys.argv[1]
@@ -33,14 +34,14 @@ def banner(mode):
     extra = ""
     if app == "mullion":
         x = 522
-        for other in ("oriel", "lintel", "fanlight", "bay", "sash", "mitre", "apron"):
+        for other in ("oriel", "lintel", "fanlight", "bay", "sash", "mitre", "apron", "shutter"):
             n, _, c = APPS[other]
-            w = 36 + len(n) * 9.6
+            w = 32 + len(n) * 8.8
             extra += f'''
-<rect x="{x}" y="380" width="{w:.0f}" height="40" rx="10" fill="{chip}" stroke="{edge}"/>
-<rect x="{x + 14}" y="393" width="14" height="14" rx="4" fill="{c}"/>
-<text x="{x + 36}" y="406" font-size="16" fill="{ink}" {small}>{n}</text>'''
-            x += w + 12
+<rect x="{x:g}" y="380" width="{w:.0f}" height="40" rx="10" fill="{chip}" stroke="{edge}"/>
+<rect x="{x + 11:g}" y="393" width="14" height="14" rx="4" fill="{c}"/>
+<text x="{x + 31:g}" y="405.5" font-size="15" fill="{ink}" {small}>{n}</text>'''
+            x += w + 8
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" width="1280" height="560">
 <title>{name}</title>
 <g transform="translate(140,120) scale(0.3125)">{inner}</g>

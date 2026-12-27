@@ -1,0 +1,18 @@
+[package]
+name = "shutter"
+version = "1.1.2"
+description = "Closes Windows' nags and keeps them closed"
+license = "MIT"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { workspace = true, features = [] }
+
+[dependencies]
+mullion-core = { workspace = true }
+tauri = { workspace = true, features = ["tray-icon", "image-png"] }
+tauri-plugin-autostart = { workspace = true }
+tauri-plugin-single-instance = { workspace = true }
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_Registry", "Win32_System_Threading"] }
+serde = { workspace = true }
+serde_json = { workspace = true }

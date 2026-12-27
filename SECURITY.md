@@ -19,6 +19,7 @@ Each app lists exactly what it reads, keeps and can do in its own SECURITY.md:
 - [Sash](apps/sash/SECURITY.md)
 - [Mitre](apps/mitre/SECURITY.md)
 - [Apron](apps/apron/SECURITY.md), which hides Windows' taskbar and hosts the notification area
+- [Shutter](apps/shutter/SECURITY.md), which turns off some of Windows' own settings for you
 
 The apps share code (`core/`), not data: each keeps its own files in its own folder under
 `%APPDATA%`, and none of them reads another's.
@@ -62,4 +63,6 @@ one Start menu entry, one entry in Installed apps and, if you leave it ticked, o
 If an app you tick is also installed on its own, it asks before running that copy's uninstaller.
 Its uninstaller removes all of that, and the apps' settings only if you tick that box and the app
 isn't still installed on its own. Before it removes Apron and Lintel, it runs each with
-`--restore-taskbar`, which shows Windows' taskbar again if one that hid it didn't get to.
+`--restore-taskbar`, which shows Windows' taskbar again if one that hid it didn't get to. With the apps' settings
+ticked, it runs Shutter with `--put-back` first, which puts the Windows settings Shutter turned off
+back as they were.

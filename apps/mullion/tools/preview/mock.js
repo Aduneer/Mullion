@@ -35,6 +35,7 @@
     ["Sash", "Windows snapped into place, on Ctrl+Alt+arrows", true],
     ["Mitre", "Hot corners: push the pointer into a corner", true],
     ["Apron", "A dock along the bottom of the screen", true],
+    ["Shutter", "Windows’ nags, closed and kept closed", true],
   ];
   const apps = icons => APPS.map(([name, about, shows]) => {
     const installed = !missing.has(name), on = !off.has(name);

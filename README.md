@@ -36,6 +36,7 @@ Windows 10 and 11 · pick **Mullion-*version*-setup.exe** and tick the apps you 
 | <img src="apps/sash/assets/sash.svg" width="28" alt=""> | **[Sash](#-sash)** | Windows snapped into place from the keyboard |
 | <img src="apps/mitre/assets/mitre.svg" width="28" alt=""> | **[Mitre](#-mitre)** | Hot corners |
 | <img src="apps/oriel/assets/oriel.svg" width="28" alt=""> | **[Oriel](#-oriel)** | A dashboard for your second screen |
+| <img src="apps/shutter/assets/shutter.svg" width="28" alt=""> | **[Shutter](#-shutter)** | Windows' nags, closed and kept closed |
 
 - **Separate apps.** Install one or all of them, quit any of them, and the rest carry on.
 - **One look.** Six palettes, each in dark and light, solid or glass, for all of them at once or
@@ -128,6 +129,19 @@ across the desk. Arrange it as you like, over as many pages as you want. [More a
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="apps/oriel/docs/images/widgets-light.png">
   <img alt="Oriel full screen on its Desk page: the weather, the calendar, now playing, gauges for CPU, GPU and memory, the volume mixer and the open windows" src="apps/oriel/docs/images/widgets-dark.png">
+</picture>
+
+### <img src="apps/shutter/assets/shutter.svg" width="32" align="top" alt=""> Shutter
+
+**Windows' nags, closed.** *Let's finish setting up your PC*, tips, app suggestions in Start, offers
+in Settings and File Explorer: each is a lit window in a house, and **Remind me never** pulls the
+shutters down on them all. Shutter then watches in the background, closes any that Windows turns
+back on and writes it in its diary, and can put everything back as it was. Updates and security
+warnings aren't nags, and are left alone. [More about Shutter](apps/shutter/README.md)
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="apps/shutter/docs/images/open-light.png">
+  <img alt="Shutter's window: a house with twelve windows, most of them lit with one of Windows' nags in it and the rest with their shutters down, under a Remind me never button" src="apps/shutter/docs/images/open-dark.png" width="720">
 </picture>
 
 ## Install
