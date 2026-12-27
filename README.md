@@ -2,38 +2,50 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/mullion/assets/banner-dark.svg">
-  <img src="apps/mullion/assets/banner-light.svg" width="640" alt="Mullion">
+  <img src="apps/mullion/assets/banner-light.svg" width="420" alt="Mullion">
 </picture>
 
-**Well-made parts for the Windows desktop.**
+### A menu bar, a dock, search and more for Windows. Take only the parts you want.
+
+Free and open source. No account, no telemetry.
+
+<a href="../../releases/latest"><img src="apps/mullion/assets/download.svg" width="280" alt="Download for Windows"></a>
+
+Windows 10 and 11 · pick **Mullion-*version*-setup.exe** and tick the apps you want
+
+<img src="apps/mullion/docs/images/desktop.webp" alt="A Windows desktop with Mullion: Lintel's menu bar along the top with its Control Centre open, a few open windows, and Apron's dock along the bottom in the taskbar's place">
 
 [![Latest release](https://img.shields.io/github/v/release/Aduneer/Mullion?color=%231c1b19)](../../releases/latest)
 [![MIT license](https://img.shields.io/badge/license-MIT-1c1b19)](LICENSE)
-![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%C2%B7%2011-1c1b19)
 ![Built with Rust and Tauri 2](https://img.shields.io/badge/Rust-Tauri%202-9085e9?logo=rust)
-
-
-https://github.com/user-attachments/assets/ee1a4fb6-065a-44a5-9f28-abf04ddd0841
-
-
-
-[The apps](#the-apps) · [Install](#install) · [One icon for all of them](#one-icon-for-all-of-them) · [Contributing](#contributing)
 
 </div>
 
-Mullion is a set of small apps for Windows, each named after a part of a window (a mullion is the
-bar between two panes). A menu bar, a search field, a dashboard for your second screen, every
-window at once, windows that snap into place, hot corners, a dock: the parts a desktop is
-missing, made to feel like they came with it.
+> [!NOTE]
+> **Windows may warn you when you run it.** Mullion isn't code-signed: that costs money every
+> month, and Mullion earns nothing. If you see *Windows protected your PC*, click **More info**,
+> then **Run anyway**. If Smart App Control blocks it, there's no such button: see
+> [Install](#install). Every release is built from this source by GitHub Actions, in public.
 
-- **Take what you want.** Each app is its own program. Install one or all of them, quit any of
-  them, and the rest carry on.
-- **One desktop.** They share six palettes, each in dark and light, solid or glass, and follow
-  Windows' own light or dark if you like. Give each app its own look, or one look to them all.
-- **Private.** No accounts and no telemetry. Nothing goes online but Oriel's weather and calendar,
-  only once you add them, and Mullion's check for updates, once a day, which you can turn off.
-- **Small.** Rust and the WebView2 that Windows already has, so each app's installer is under
-  2 MB.
+| | | |
+|---|---|---|
+| <img src="apps/lintel/assets/lintel.svg" width="28" alt=""> | **[Lintel](#-lintel)** | A menu bar along the top |
+| <img src="apps/apron/assets/apron.svg" width="28" alt=""> | **[Apron](#-apron)** | A dock in the taskbar's place |
+| <img src="apps/fanlight/assets/fanlight.svg" width="28" alt=""> | **[Fanlight](#-fanlight)** | Search and launch on <kbd>Alt</kbd> + <kbd>Space</kbd> |
+| <img src="apps/bay/assets/bay.svg" width="28" alt=""> | **[Bay](#-bay)** | Every open window at once |
+| <img src="apps/sash/assets/sash.svg" width="28" alt=""> | **[Sash](#-sash)** | Windows snapped into place from the keyboard |
+| <img src="apps/mitre/assets/mitre.svg" width="28" alt=""> | **[Mitre](#-mitre)** | Hot corners |
+| <img src="apps/oriel/assets/oriel.svg" width="28" alt=""> | **[Oriel](#-oriel)** | A dashboard for your second screen |
+
+- **Separate apps.** Install one or all of them, quit any of them, and the rest carry on.
+- **One look.** Six palettes, each in dark and light, solid or glass, for all of them at once or
+  each on its own.
+- **Private.** Nothing goes online but Oriel's weather and calendar, only once you add them, and
+  Mullion's check for updates, once a day, which you can turn off.
+- **Small.** Built with Rust and the WebView2 that Windows already has, so each app's installer is
+  under 2 MB.
+
+The names are all parts of a window. A mullion is the bar between two panes.
 
 ## The apps
 
