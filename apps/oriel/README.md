@@ -87,6 +87,14 @@ Oriel starts with two pages. Move, add or remove anything on them in Settings â†
   <img alt="The Desk page: weather, calendar and now playing across the top; gauges, the volume mixer and open windows below" src="docs/images/widgets-dark.png">
 </picture>
 
+**Yours to add**, from Settings â†’ Layout or **Add a widget** in Edit layout
+
+- **Focus timer**: 25 minutes of focus, then a 5 minute break, on a ring with a segment for each
+  minute. Click the ring or the button to start and pause. It keeps the right time while the
+  dashboard is hidden or the PC sleeps, and makes no sound: the whole tile changes color for the break
+- **Sticky note**: one note to type into, in bigger writing the shorter it is. It saves as you go
+  and is still there after a restart. It stays on your PC, in `%APPDATA%\Oriel\note.json`
+
 ## Themes
 
 Six themes, each with a dark and a light version. Pick dark, light, or Auto to follow Windows.

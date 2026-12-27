@@ -17,6 +17,9 @@
 //   hot=1 (temperatures and memory past the warn and critical limits, to see the gauges' bands)
 //   windows=none (nothing open)  windows=many (thirty windows)  windows=front (Oriel itself in front)
 //   mullion=1 (started by Mullion)
+//   focus=idle, focus=17:42 (running, with that much left), focus=paused or focus=break (the focus timer; without it, it
+//     goes on from where you left it)
+//   note=empty  note=long  note=fail (saving doesn't work)  note=unread (the file can't be read); it starts over on every reload
 (() => {
   "use strict";
   const GB = 1024 ** 3, MB = 1024 ** 2;
@@ -53,6 +56,20 @@
   if (q.get("page")) {
     try { localStorage.setItem("oriel.page", String(Number(q.get("page")) - 1)); } catch {}
   }
+  if (q.get("focus")) {
+    const f = q.get("focus"), MIN = 60000, now = Date.now();
+    const [m, s] = f.split(":").map(Number);
+    const at = { phase: f === "break" ? "break" : "focus", end: null, left: 25 * MIN, rested: false, day: new Date(now).toDateString(), done: 3 };
+    if (m >= 0 && s >= 0) at.end = now + m * MIN + s * 1000;
+    if (f === "break") at.end = now + 3.4 * MIN;
+    if (f === "paused") at.left = 11.6 * MIN;
+    try { localStorage.setItem("oriel.focus", JSON.stringify(at)); } catch {}
+  }
+  const NOTES = {
+    empty: "",
+    long: Array.from({ length: 40 }, (_, i) => `${i + 1}. Something worth remembering`).join("\n"),
+  };
+  let note = NOTES[q.get("note")] ?? "Water the plant.\nCall Sam back.\nIt was DNS.";
   const rows = s => (s || "").split("|").map(row => row.split(",").filter(Boolean)).filter(row => row.length);
   const layout = rows(q.get("layout"));
   const pages = (q.get("pages") || "").split(";").filter(Boolean).map((p, i) => {
@@ -573,6 +590,13 @@
             setTimeout(emit, 100);
             return null;
           }
+          case "load_note":
+            if (q.get("note") === "unread") throw "Access is denied. (os error 5)";
+            return note;
+          case "save_note":
+            if (q.get("note") === "fail") throw "There is not enough space on the disk. (os error 112)";
+            note = args.text;
+            return null;
           case "end_processes": {
             // As on a real PC: Windows' own processes refuse, and Oriel won't end itself.
             const r = { ended: 0, denied: 0, gone: 0, own: false };

@@ -49,6 +49,7 @@ src-tauri/            the app: Rust, on Tauri 2 and the system WebView2
   src/plugins.rs      serves widgets from the plugin folder over the oriel-plugins:// scheme
   src/openwin.rs      the open windows Alt+Tab would list, and focusing or closing one
   src/settings.rs     the settings file
+  src/note.rs         the sticky note's file, beside the settings
   src/ffi.rs          the Win32 and NT functions only Oriel uses (the rest are the core's)
   windows/            extra steps for the installer
 ui/                   the dashboard: plain HTML, CSS and canvas, no build step, no dependencies
@@ -81,8 +82,9 @@ The page can only ask Windows to open a fixed list of things (Task Manager, Reso
 and `ms-settings:` pages), end processes the user picks, play, pause or skip the current track,
 set volumes, and bring a window to the front or ask it to close. See `run_action`, `end_processes`,
 `media_control`, `set_volume`, `focus_window` and `close_window` in `main.rs`.
-It can also read the weather and calendar the backend fetched (`weather`, `calendar`) and search
-for a place (`search_places`); it never gets to choose an address to fetch.
+It can also read the weather and calendar the backend fetched (`weather`, `calendar`), search for a
+place (`search_places`; it never gets to choose an address to fetch), and read and save the sticky
+note (`load_note`, `save_note`).
 
 Weather and calendar are the only widgets that go online, and they do it the same careful way,
 which anything new that does should too: opt in (nothing is fetched until the user gives it a

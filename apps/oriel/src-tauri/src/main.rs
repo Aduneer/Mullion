@@ -9,6 +9,7 @@ mod gpu;
 mod ics;
 mod lhm;
 use mullion_core::net;
+mod note;
 mod openwin;
 mod plugins;
 mod procs;
@@ -99,7 +100,7 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![SIGN_IN])))
-        .invoke_handler(tauri::generate_handler![hello, save_settings, set_autostart, toggle_fullscreen, run_action, end_processes, media_control, media_art, set_volume, focus_window, close_window, weather, calendar, refresh_feed, search_places, restart, list_plugins])
+        .invoke_handler(tauri::generate_handler![hello, save_settings, set_autostart, toggle_fullscreen, run_action, end_processes, media_control, media_art, set_volume, focus_window, close_window, weather, calendar, refresh_feed, search_places, restart, list_plugins, load_note, save_note])
         // Widgets from the plugin folder; answers nothing unless the setting is on.
         .register_uri_scheme_protocol(plugins::SCHEME, |ctx, request| {
             let enabled = ctx.app_handle().state::<SettingsState>().0.lock().unwrap().plugins;
@@ -397,6 +398,17 @@ fn close_window(hwnd: u64, pid: u32) -> Result<(), String> {
 fn list_plugins(settings: State<SettingsState>) -> Vec<plugins::Plugin> {
     let enabled = settings.0.lock().unwrap().plugins;
     plugins::list(&plugins::dir(), enabled)
+}
+
+/// The sticky note's text, and saving it as it's typed. Always the one file (`note.rs`).
+#[tauri::command]
+fn load_note() -> Result<String, String> {
+    note::load()
+}
+
+#[tauri::command]
+fn save_note(text: String) -> Result<(), String> {
+    note::save(text)
 }
 
 /// For settings that are only read at startup (sensor sources).
