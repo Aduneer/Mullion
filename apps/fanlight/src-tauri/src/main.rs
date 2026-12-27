@@ -4,6 +4,7 @@
 mod calc;
 mod catalog;
 mod clipboard;
+mod color;
 mod ffi;
 mod files;
 mod history;
@@ -439,7 +440,14 @@ async fn preview(app: AppHandle, key: String) -> Option<preview::Preview> {
             }
             Preview { facts, ..Default::default() }
         }
-        "calc" => Preview { text: Some(rest.to_string()), facts: vec![fact("Kind", "Answer"), fact("Enter", "Copies it")], ..Default::default() },
+        "calc" => {
+            let mut facts = vec![fact("Kind", "Answer"), fact("Enter", "Copies it")];
+            if let Some(forms) = color::forms(rest) {
+                facts[0] = fact("Kind", "Color");
+                facts.extend(forms.iter().map(|(name, value)| fact(name, value)));
+            }
+            Preview { text: Some(rest.to_string()), facts, ..Default::default() }
+        }
         "url" => Preview { facts: vec![fact("Kind", "Web address"), fact("Opens", &search::as_url(rest)?)], ..Default::default() },
         "web" => {
             let engine = app.state::<SettingsState>().0.lock().unwrap().engine.clone();

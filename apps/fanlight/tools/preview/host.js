@@ -240,7 +240,35 @@
   const UNITS = { km: ["kilometer", "kilometers", 1000], mi: ["mile", "miles", 1609.344], m: ["meter", "meters", 1], ft: ["foot", "feet", 0.3048], kg: ["kilogram", "kilograms", 1], lb: ["pound", "pounds", 0.45359237] };
   const UNIT_ALIASES = { kilometer: "km", kilometers: "km", mile: "mi", miles: "mi", meter: "m", meters: "m", feet: "ft", foot: "ft", lbs: "lb", pounds: "lb", pound: "lb" };
   const fmt = v => String(Number(v.toPrecision(10)));
+  // As color.rs, but only from hex, which is all the pictures need.
+  function colorForms(text) {
+    let hex = text.toLowerCase().match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/)?.[1];
+    if (!hex) return null;
+    if (hex.length === 3) hex = hex.replace(/./g, "$&$&");
+    const [r, g, b, a] = hex.match(/../g).map(h => parseInt(h, 16) / 255);
+    const short = (v, d) => String(Number(v.toFixed(d)));
+    const see = a === undefined || a === 1 ? "" : short(a, 2);
+    const max = Math.max(r, g, b), d = max - Math.min(r, g, b), l = max - d / 2;
+    const h = !d ? 0 : max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const hsl = `${short((h * 60 + 360) % 360, 1)}, ${short(d && 100 * d / (1 - Math.abs(2 * l - 1)), 1)}%, ${short(l * 100, 1)}%`;
+    const [R, G, B] = [r, g, b].map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const [L, M, S] = [[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]].map(k => Math.cbrt(k[0] * R + k[1] * G + k[2] * B));
+    const x = 1.9779984951 * L - 2.4285922050 * M + 0.4505937099 * S, y = 0.0259040371 * L + 0.7827717662 * M - 0.8086757660 * S, c = Math.hypot(x, y);
+    const lch = `${short(100 * (0.2104542553 * L + 0.7936177850 * M - 0.0040720468 * S), 2)}% ${c < 1e-4 ? "0 0" : `${short(c, 5)} ${short((Math.atan2(y, x) * 180 / Math.PI + 360) % 360, 2)}`}`;
+    const rgb = [r, g, b].map(v => Math.round(v * 255)).join(", ");
+    return {
+      hex: `#${see ? hex : hex.slice(0, 6)}`, rgb: see ? `rgba(${rgb}, ${see})` : `rgb(${rgb})`,
+      hsl: see ? `hsla(${hsl}, ${see})` : `hsl(${hsl})`, oklch: `oklch(${lch}${see && ` / ${see}`})`,
+    };
+  }
+  let lastForms = null;
   function calc(text) {
+    const [, from, to = "rgb"] = text.trim().toLowerCase().match(/^(#\w+)(?: (?:in|to|as) (hex|rgb|hsl|oklch))?$/) ?? [];
+    const forms = from && colorForms(from);
+    if (forms) {
+      lastForms = forms;
+      return { value: forms[to], detail: ["rgb", "hsl", "oklch"].filter(f => f !== to).map(f => forms[f]).join(" · "), color: forms.hex };
+    }
     const u = text.trim().toLowerCase().match(/^([\d.]+)\s*([a-z]+)\s+(?:in|to|as)\s+([a-z]+)$/);
     if (u) {
       const [from, to] = [UNIT_ALIASES[u[2]] ?? u[2], UNIT_ALIASES[u[3]] ?? u[3]];
@@ -291,7 +319,7 @@
 
     let top = null, answer;
     if (kinds) { if (!all && hits.length) top = hits.shift(); }
-    else if ((answer = calc(text))) top = hit(`calc:${answer.value}`, "calc", answer.value, answer.detail, null, 0);
+    else if ((answer = calc(text))) top = { ...hit(`calc:${answer.value}`, "calc", answer.value, answer.detail, null, 0), ...(answer.color ? { color: answer.color } : {}) };
     else if (hits.length) top = hits.shift();
     const shown = l => kinds ? 60 : l;
     const sections = KINDS.map(([kind, title, limit]) => ({ title, hits: hits.filter(h => h.kind === kind).slice(0, shown(limit)) })).filter(s => s.hits.length);
@@ -355,6 +383,9 @@
     if (kind === "cmd") {
       const c = COMMANDS.find(c => c.id === rest);
       return c && { facts: [fact("Kind", "Command"), fact("Does", c.detail), ...(c.confirm ? [fact("Asks first", "Yes, press Enter twice")] : [])] };
+    }
+    if (kind === "calc" && lastForms && Object.values(lastForms).includes(rest)) {
+      return { text: rest, facts: [fact("Kind", "Color"), fact("Enter", "Copies it"), fact("Hex", lastForms.hex), fact("RGB", lastForms.rgb), fact("HSL", lastForms.hsl), fact("OKLCH", lastForms.oklch)] };
     }
     if (kind === "calc") return { text: rest, facts: [fact("Kind", "Answer"), fact("Enter", "Copies it")] };
     if (kind === "web") {

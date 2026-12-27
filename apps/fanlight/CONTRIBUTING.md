@@ -48,6 +48,7 @@ src-tauri/            the app: Rust, on Tauri 2 and the system WebView2
   src/shell.rs        the Start menu's apps, and icons and thumbnails, on a COM thread of its own
   src/preview.rs      what the preview shows: a file's start, a folder's items, the facts
   src/calc.rs         sums and unit conversions
+  src/color.rs        colors and their other forms
   src/catalog.rs      the commands, the Settings pages and Windows' places, with the words they go by
   src/clipboard.rs    the clipboard history (a clipboard format listener, nothing polled)
   src/history.rs      what you've opened, so it ranks higher, and the searches for ↑
@@ -92,8 +93,8 @@ it: an app must be one the Start menu lists, a file must be there, a page or com
 the catalog, a window must still belong to the process it did. [SECURITY.md](SECURITY.md) has the
 full list.
 
-Anything that a test can check without a screen has one (`cargo test`): the matcher, the sums and
-units, the index and how it updates, the search's ranking and categories, the previews, settings
+Anything that a test can check without a screen has one (`cargo test`): the matcher, the sums,
+units and colors, the index and how it updates, the search's ranking and categories, the previews, settings
 validation, and in the core, icons and the window list (`cargo test --workspace` runs them all).
 
 ## Working on the panel

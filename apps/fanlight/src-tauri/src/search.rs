@@ -25,6 +25,9 @@ pub struct Hit {
     /// An icon key for the `icon` command (see `shell::make_icon`), if it has an icon of its own.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
+    /// For a color, that color in hex: its swatch stands where an icon would.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
     #[serde(skip)]
     pub score: i32,
     /// Asks for a second Enter first (Restart, Shut down …).
@@ -205,10 +208,8 @@ pub fn search(text: &str, src: &Sources) -> Results {
         if !all && !hits.is_empty() {
             top = Some(hits.remove(0));
         }
-    } else if let Some(answer) = calc::answer(text, src.comma_decimal) {
-        top = Some(hit(format!("calc:{}", answer.value), "calc", answer.value, answer.detail, None, i32::MAX));
-    } else if let Some(answer) = crate::tz::answer(text) {
-        top = Some(hit(format!("calc:{}", answer.value), "calc", answer.value, answer.detail, None, i32::MAX));
+    } else if let Some(answer) = calc::answer(text, src.comma_decimal).or_else(|| crate::tz::answer(text)) {
+        top = Some(Hit { color: answer.color, ..hit(format!("calc:{}", answer.value), "calc", answer.value, answer.detail, None, i32::MAX) });
     } else if let Some(url) = as_url(text) {
         top = Some(hit(format!("url:{url}"), "url", url.clone(), "Open in your browser".into(), None, i32::MAX));
     } else if let Some(dir) = as_path(text, src.home) {
@@ -240,7 +241,7 @@ pub fn search(text: &str, src: &Sources) -> Results {
 }
 
 fn hit(key: String, kind: &'static str, title: String, subtitle: String, icon: Option<String>, score: i32) -> Hit {
-    Hit { key, kind, title, subtitle, icon, score, confirm: false }
+    Hit { key, kind, title, subtitle, icon, color: None, score, confirm: false }
 }
 
 fn clip_hit(c: &Clip, score: i32, now: u64) -> Hit {
