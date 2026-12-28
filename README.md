@@ -13,6 +13,8 @@ Free and open source. No account, no telemetry.
 
 Windows 10 and 11 · pick **Mullion-*version*-setup.exe** and tick the apps you want
 
+**[Try it in your browser first](https://aduneer.github.io/mullion/)**: a pretend PC, nothing to install
+
 <img src="apps/mullion/docs/images/desktop.webp" alt="A Windows desktop with Mullion: Lintel's menu bar along the top with its Control Centre open, a few open windows, and Apron's dock along the bottom in the taskbar's place">
 
 [![Latest release](https://img.shields.io/github/v/release/Aduneer/Mullion?color=%231c1b19)](../../releases/latest)
